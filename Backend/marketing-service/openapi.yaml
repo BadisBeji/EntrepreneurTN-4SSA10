@@ -5,7 +5,7 @@ info:
   description: "Veille concurrentielle et campagnes marketing. Publie l'événement CampaignLaunched."
 servers:
   - url: "http://localhost:8085"
-    description: "local (en production : via l'API Gateway sur 8080)"
+    description: "local (en production : via l'API Gateway sur 8888)"
 security:
   - bearerAuth: []
 paths:

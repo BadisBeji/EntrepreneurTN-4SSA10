@@ -1,0 +1,22 @@
+# Infrastructure de developpement (une seule machine). MySQL reste sur XAMPP (phpMyAdmin).
+# Demarrer : docker compose up -d      Arreter : docker compose down
+# Mots de passe ci-dessous : developpement local uniquement.
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: entrepreneurtn-keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./Backend/keycloak/realm-entrepreneurtn.json:/opt/keycloak/data/import/realm-entrepreneurtn.json:ro
+
+  rabbitmq:
+    image: rabbitmq:4-management
+    container_name: entrepreneurtn-rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"

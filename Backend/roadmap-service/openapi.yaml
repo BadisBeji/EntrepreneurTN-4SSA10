@@ -5,7 +5,7 @@ info:
   description: "Projets, feuille de route, étapes et progression. Appelle legal-service et finance-service (synchrone) et consomme les événements de legal, finance et marketing (asynchrone)."
 servers:
   - url: "http://localhost:8082"
-    description: "local (en production : via l'API Gateway sur 8080)"
+    description: "local (en production : via l'API Gateway sur 8888)"
 security:
   - bearerAuth: []
 paths:

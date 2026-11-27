@@ -1,20 +1,24 @@
 # Keycloak (authentification)
 
-Keycloak remplace l'ancien `auth-service` : il gère les comptes, les rôles et émet les JWT. Hors cours (choix de l'équipe) : aucun code à écrire, seulement de la configuration.
+Keycloak remplace l'ancien `auth-service` : il gère les comptes, les rôles et émet les JWT. Hors cours (choix de l'équipe) : aucun code à écrire, seulement de la configuration. Il tourne dans Docker (`docker-compose.yml` à la racine du dépôt), avec RabbitMQ.
 
 | | |
 |---|---|
-| Port | **8180** (8080 est réservé à la Gateway) |
-| Realm | `entrepreneurtn` (importé depuis `realm-entrepreneurtn.json`) |
+| Port | **8180** (8888 : Gateway ; 8080 et 8081 sont souvent pris par Oracle et Apache) |
+| Realm | `entrepreneurtn`, importé automatiquement depuis `realm-entrepreneurtn.json` |
 | Client | `entrepreneurtn-client` (public, mot de passe direct autorisé pour Postman) |
 | Rôles | `ENTREPRENEUR` (donné par défaut à chaque inscription), `ADMIN` |
 | Comptes de test | `entrepreneur.test` / `Entre#2026` (ENTREPRENEUR) ; `admin.test` / `Admin#2026` (ADMIN + ENTREPRENEUR). **Mots de passe de test uniquement, pour le développement local.** |
+| Console d'administration | http://localhost:8180 : `admin` / `admin` (développement local) |
 
-## Installation (sans Docker, une fois par machine)
-1. Télécharger le zip « Keycloak » (distribution *Quarkus*, 26.x) sur https://www.keycloak.org/downloads et le décompresser, par exemple dans `C:\keycloak`.
-2. Java 17 est déjà requis par le projet : rien d'autre à installer.
-3. Lancer `Backend/keycloak/start-keycloak.bat` en donnant le dossier de Keycloak (voir le script). Le realm est importé au démarrage.
-4. Console d'administration : http://localhost:8180 (au premier lancement, créer l'admin avec les variables du script).
+## Démarrer (Docker Desktop doit être lancé)
+```
+docker compose up -d        # depuis la racine du dépôt : Keycloak + RabbitMQ
+docker compose down         # arrêter (les comptes créés à la main sont perdus, le realm est réimporté au prochain démarrage)
+```
+Le premier démarrage télécharge les images, puis Keycloak met environ 1 minute à être prêt. Test : http://localhost:8180/realms/entrepreneurtn/.well-known/openid-configuration doit répondre.
+
+Si tu modifies `realm-entrepreneurtn.json` : `docker compose down` puis `docker compose up -d` (le realm est importé à la création du conteneur).
 
 ## Obtenir un token (Postman)
 `POST http://localhost:8180/realms/entrepreneurtn/protocol/openid-connect/token`, corps `x-www-form-urlencoded` :
@@ -26,7 +30,7 @@ Keycloak remplace l'ancien `auth-service` : il gère les comptes, les rôles et 
 | username | `entrepreneur.test` |
 | password | `Entre#2026` |
 
-La réponse contient `access_token` (valable 1 h). Dans Postman : onglet *Authorization* → *Bearer Token*. Dans Swagger (`http://localhost:8080/swagger-ui.html`) : bouton **Authorize**, coller le token (sans le mot `Bearer`).
+La réponse contient `access_token` (valable 1 h). Dans Postman : onglet *Authorization* → *Bearer Token*. Dans Swagger (`http://localhost:8888/swagger-ui.html`) : bouton **Authorize**, coller le token (sans le mot `Bearer`).
 
 ## Ce que les services lisent dans le JWT
 - `sub` : identifiant unique de l'utilisateur (à utiliser comme propriétaire des projets).
@@ -34,4 +38,4 @@ La réponse contient `access_token` (valable 1 h). Dans Postman : onglet *Author
 - `realm_access.roles` : `ENTREPRENEUR`, `ADMIN` (convertis en `ROLE_ENTREPRENEUR`, `ROLE_ADMIN`).
 
 ## Inscription
-Page d'inscription Keycloak : http://localhost:8180/realms/entrepreneurtn/account (lien « S'inscrire »), ou via l'écran de connexion Angular (flux *Authorization Code*, à brancher plus tard dans le frontend).
+Page de compte Keycloak : http://localhost:8180/realms/entrepreneurtn/account (lien « S'inscrire »). Plus tard, le frontend Angular utilisera le flux *Authorization Code*.

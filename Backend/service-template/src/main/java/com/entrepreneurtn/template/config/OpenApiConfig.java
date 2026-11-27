@@ -12,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Documentation Swagger. Le "serveur" annonce est la Gateway : depuis le portail unifie
- * (http://localhost:8080/swagger-ui.html), "Try it out" passe donc par la Gateway.
+ * (http://localhost:8888/swagger-ui.html), "Try it out" passe donc par la Gateway.
  * Bouton "Authorize" : coller le access_token Keycloak (voir Backend/keycloak/README.md).
  */
 @Configuration
@@ -20,7 +20,7 @@ public class OpenApiConfig {
 
     @Bean
     public OpenAPI openAPI(@Value("${spring.application.name}") String name,
-                           @Value("${app.gateway-url:http://localhost:8080}") String gatewayUrl) {
+                           @Value("${app.gateway-url:http://localhost:8888}") String gatewayUrl) {
         return new OpenAPI()
                 .info(new Info().title(name).version("1.0"))
                 .addServersItem(new Server().url(gatewayUrl).description("API Gateway"))

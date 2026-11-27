@@ -5,7 +5,7 @@ info:
   description: "Fournisseurs et commandes d'achat (B2B). Publie l'événement OrderConfirmed. Montants DECIMAL(12,3) en dinars tunisiens."
 servers:
   - url: "http://localhost:8086"
-    description: "local (en production : via l'API Gateway sur 8080)"
+    description: "local (en production : via l'API Gateway sur 8888)"
 security:
   - bearerAuth: []
 paths:

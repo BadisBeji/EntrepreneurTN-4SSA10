@@ -5,7 +5,7 @@ info:
   description: "Catalogue des démarches légales et administratives, documents requis et suivi par projet. Publie l'événement ProcedureCompleted."
 servers:
   - url: "http://localhost:8083"
-    description: "local (en production : via l'API Gateway sur 8080)"
+    description: "local (en production : via l'API Gateway sur 8888)"
 security:
   - bearerAuth: []
 paths:

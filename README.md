@@ -22,7 +22,7 @@ Socle commun (Gateway, Eureka, Keycloak, modèle de service) : mis en place par 
 
 | Composant | Rôle | Port | Base |
 |---|---|---|---|
-| api-gateway | entrée unique, routes `lb://` via Eureka, vérification du JWT, Swagger unifié | 8080 | - |
+| api-gateway | entrée unique, routes `lb://` via Eureka, vérification du JWT, Swagger unifié | 8888 | - |
 | eureka-server | annuaire des services | 8761 | - |
 | Keycloak | comptes, rôles, émission des JWT (realm `entrepreneurtn`) | 8180 | - |
 | RabbitMQ | broker des événements asynchrones | 5672 (console 15672) | - |
@@ -52,23 +52,22 @@ Chaque service contient son contrat d'API : `Backend/<service>/openapi.yaml`.
 - Gestion du projet : GitHub Projects (tableau des tâches par service).
 
 ## Lancer le projet
-Tout tourne sur **une seule machine** (sans Docker). Prérequis : Java 17, Maven, XAMPP (MySQL, root sans mot de passe), Keycloak (zip, voir `Backend/keycloak/README.md`), RabbitMQ (pour la partie asynchrone).
+Tout tourne sur **une seule machine** (sans Docker). Prérequis : Java 17, Maven, XAMPP (MySQL, root sans mot de passe) et Docker Desktop (Keycloak et RabbitMQ, via `docker-compose.yml`).
 
 Ordre de démarrage, un terminal par composant :
 
 | # | Composant | Commande | Vérification |
 |---|---|---|---|
 | 1 | MySQL | XAMPP Control Panel → Start | phpMyAdmin |
-| 2 | Keycloak | `Backend\keycloak\start-keycloak.bat <dossier_keycloak>` | http://localhost:8180 |
-| 3 | RabbitMQ | service Windows `RabbitMQ` démarré | http://localhost:15672 (guest / guest) |
-| 4 | eureka-server | `mvn spring-boot:run` dans `Backend/eureka-server` | http://localhost:8761 |
-| 5 | Services métier | `mvn spring-boot:run` dans chaque dossier (messagerie : `MESSAGING_ENABLED=true`) | apparaissent **UP** dans Eureka |
-| 6 | api-gateway | `mvn spring-boot:run` dans `Backend/api-gateway` | http://localhost:8080/swagger-ui.html |
+| 2 | Keycloak + RabbitMQ | `docker compose up -d` (racine du dépôt) | http://localhost:8180 (~1 min) et http://localhost:15672 (guest / guest) |
+| 3 | eureka-server | `mvn spring-boot:run` dans `Backend/eureka-server` | http://localhost:8761 |
+| 4 | Services métier | `mvn spring-boot:run` dans chaque dossier (messagerie : `MESSAGING_ENABLED=true`) | apparaissent **UP** dans Eureka |
+| 5 | api-gateway | `mvn spring-boot:run` dans `Backend/api-gateway` | http://localhost:8888/swagger-ui.html |
 
 ### Tester (Swagger et Postman, via la Gateway uniquement)
 1. Token : voir `Backend/keycloak/README.md` (compte `entrepreneur.test`).
-2. **Swagger** : http://localhost:8080/swagger-ui.html, choisir le service dans la liste, bouton **Authorize**, coller le token.
-3. **Postman** : toutes les requêtes vont sur `http://localhost:8080/api/...` avec *Bearer Token*. Ne jamais appeler un service directement (son port) : la Gateway est l'entrée unique.
+2. **Swagger** : http://localhost:8888/swagger-ui.html, choisir le service dans la liste, bouton **Authorize**, coller le token.
+3. **Postman** : toutes les requêtes vont sur `http://localhost:8888/api/...` avec *Bearer Token*. Ne jamais appeler un service directement (son port) : la Gateway est l'entrée unique.
 
 ### Chaque membre : une interaction synchrone et une asynchrone
 - **Synchrone** : appel REST d'un service à un autre via Eureka + OpenFeign (`PeerClient` dans `Backend/service-template`). Le JWT est propagé.
