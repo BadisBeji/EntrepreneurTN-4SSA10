@@ -13,16 +13,19 @@ Plateforme web qui accompagne les **entrepreneurs et petites agences tunisiennes
 | Ilyes Anene | marketing-service |
 | Khaled Khalil | supplier-service |
 
-Microservice commun, développé par toute l'équipe : **auth-service**.
+Socle commun (Gateway, Eureka, Keycloak, modèle de service) : mis en place par Badis Beji sur `main`.
+
+> **Évolution depuis la validation 1 :** l'`auth-service` est remplacé par **Keycloak** (comptes, rôles et émission des JWT). Le schéma ci-dessous et le dossier technique montrent encore l'`auth-service` : ils seront mis à jour.
 
 ## Architecture
 ![Architecture globale](Documentation/Diagrams/01_architecture_globale.png)
 
 | Composant | Rôle | Port | Base |
 |---|---|---|---|
-| api-gateway | entrée unique, vérification du JWT | 8080 | - |
+| api-gateway | entrée unique, routes `lb://` via Eureka, vérification du JWT, Swagger unifié | 8080 | - |
 | eureka-server | annuaire des services | 8761 | - |
-| auth-service (commun) | comptes, rôles, JWT | 8081 | MySQL `auth_db` |
+| Keycloak | comptes, rôles, émission des JWT (realm `entrepreneurtn`) | 8180 | - |
+| RabbitMQ | broker des événements asynchrones | 5672 (console 15672) | - |
 | roadmap-service | projets, feuille de route, progression | 8082 | MySQL `roadmap_db` |
 | legal-service | démarches légales et administratives | 8083 | MySQL `legal_db` |
 | finance-service | facturation, comptabilité et gestion du capital | 8084 | MySQL `finance_db` |
@@ -32,12 +35,13 @@ Microservice commun, développé par toute l'équipe : **auth-service**.
 Communication : **REST synchrone** (OpenFeign) de roadmap vers legal et finance ; **événements asynchrones** (RabbitMQ) : `ProcedureCompleted`, `InvoiceIssued` et `CampaignLaunched` vers roadmap, `OrderConfirmed` de supplier vers finance.
 
 ## Technologies
-Angular · Spring Boot 3.5 (Java 17) · Spring Cloud Gateway · Eureka · OpenFeign · Spring Security (JWT) · MySQL (phpMyAdmin) · RabbitMQ · Swagger / OpenAPI · Git.
+Angular · Spring Boot 3.5 (Java 17) · Spring Cloud Gateway · Eureka · OpenFeign · Keycloak (OAuth2 / JWT) + Spring Security (resource server) · MySQL (phpMyAdmin) · RabbitMQ · Swagger / OpenAPI · Git.
 
 ## Structure du dépôt
 ```
-Backend/        auth-service, roadmap-service, legal-service, finance-service, marketing-service,
-                supplier-service, api-gateway, eureka-server
+Backend/        eureka-server, api-gateway, keycloak (realm + script), service-template (modèle à copier),
+                roadmap-service, legal-service, finance-service, marketing-service, supplier-service
+                (un service par dossier : pom.xml, src/, openapi.yaml, README.md)
 Frontend/       application Angular
 Documentation/  dossier technique, présentation, diagrammes
 ```
@@ -48,4 +52,27 @@ Chaque service contient son contrat d'API : `Backend/<service>/openapi.yaml`.
 - Gestion du projet : GitHub Projects (tableau des tâches par service).
 
 ## Lancer le projet
-À compléter au fil du développement (ordre : bases, Eureka, services, gateway, frontend).
+Tout tourne sur **une seule machine** (sans Docker). Prérequis : Java 17, Maven, XAMPP (MySQL, root sans mot de passe), Keycloak (zip, voir `Backend/keycloak/README.md`), RabbitMQ (pour la partie asynchrone).
+
+Ordre de démarrage, un terminal par composant :
+
+| # | Composant | Commande | Vérification |
+|---|---|---|---|
+| 1 | MySQL | XAMPP Control Panel → Start | phpMyAdmin |
+| 2 | Keycloak | `Backend\keycloak\start-keycloak.bat <dossier_keycloak>` | http://localhost:8180 |
+| 3 | RabbitMQ | service Windows `RabbitMQ` démarré | http://localhost:15672 (guest / guest) |
+| 4 | eureka-server | `mvn spring-boot:run` dans `Backend/eureka-server` | http://localhost:8761 |
+| 5 | Services métier | `mvn spring-boot:run` dans chaque dossier (messagerie : `MESSAGING_ENABLED=true`) | apparaissent **UP** dans Eureka |
+| 6 | api-gateway | `mvn spring-boot:run` dans `Backend/api-gateway` | http://localhost:8080/swagger-ui.html |
+
+### Tester (Swagger et Postman, via la Gateway uniquement)
+1. Token : voir `Backend/keycloak/README.md` (compte `entrepreneur.test`).
+2. **Swagger** : http://localhost:8080/swagger-ui.html, choisir le service dans la liste, bouton **Authorize**, coller le token.
+3. **Postman** : toutes les requêtes vont sur `http://localhost:8080/api/...` avec *Bearer Token*. Ne jamais appeler un service directement (son port) : la Gateway est l'entrée unique.
+
+### Chaque membre : une interaction synchrone et une asynchrone
+- **Synchrone** : appel REST d'un service à un autre via Eureka + OpenFeign (`PeerClient` dans `Backend/service-template`). Le JWT est propagé.
+- **Asynchrone** : événement RabbitMQ (`DomainEvent`, exchange `entrepreneurtn.events`, une file par service). Modèle d'émission et de réception dans `service-template`.
+
+### Créer ton service
+Voir `Backend/service-template/README.md` (copier, renommer, brancher ta base et tes interactions).

@@ -1,5 +1,7 @@
 # eureka-server
 
-Annuaire des services (Eureka, port **8761**) : chaque microservice s'y enregistre, la gateway et OpenFeign y retrouvent les adresses.
+Annuaire des services (Eureka, port **8761**) : chaque microservice s'y enregistre (`spring.application.name`), la Gateway (`lb://`) et OpenFeign y retrouvent les adresses. Même configuration que l'atelier Eureka (le serveur ne s'enregistre pas lui-même).
 
-État : conception validée ; code à ajouter.
+Lancer : `mvn spring-boot:run`, puis http://localhost:8761.
+
+État : fonctionne (`mvn test`).

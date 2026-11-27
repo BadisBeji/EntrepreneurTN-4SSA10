@@ -1,0 +1,55 @@
+{
+  "realm": "entrepreneurtn",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 3600,
+  "roles": {
+    "realm": [
+      { "name": "ENTREPRENEUR", "description": "Utilisateur de la plateforme (cree et gere ses projets)" },
+      { "name": "ADMIN", "description": "Administrateur de la plateforme" }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-entrepreneurtn",
+    "composite": true,
+    "composites": { "realm": ["offline_access", "uma_authorization", "ENTREPRENEUR"] }
+  },
+  "clients": [
+    {
+      "clientId": "entrepreneurtn-client",
+      "name": "EntrepreneurTN (Angular, Postman, Swagger)",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://localhost:4200/*", "http://localhost:8080/*"],
+      "webOrigins": ["http://localhost:4200", "http://localhost:8080"],
+      "protocol": "openid-connect"
+    }
+  ],
+  "users": [
+    {
+      "username": "admin.test",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "admin.test@entrepreneurtn.tn",
+      "firstName": "Admin",
+      "lastName": "Test",
+      "credentials": [{ "type": "password", "value": "Admin#2026", "temporary": false }],
+      "realmRoles": ["ADMIN", "ENTREPRENEUR"]
+    },
+    {
+      "username": "entrepreneur.test",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "entrepreneur.test@entrepreneurtn.tn",
+      "firstName": "Entrepreneur",
+      "lastName": "Test",
+      "credentials": [{ "type": "password", "value": "Entre#2026", "temporary": false }],
+      "realmRoles": ["ENTREPRENEUR"]
+    }
+  ]
+}

@@ -1,6 +1,10 @@
 # api-gateway
 
-Spring Cloud Gateway (port **8080**) : point d'entrée unique des clients. Route `/api/auth/**`, `/api/users/**` vers auth-service, `/api/projects/**` et `/api/steps/**` vers roadmap-service,
-`/api/procedures/**` et `/api/trackings/**` vers legal-service, `/api/invoices/**`, `/api/transactions/**`, `/api/capital-contributions/**` vers finance-service, `/api/competitors/**` et `/api/campaigns/**` vers marketing-service, `/api/suppliers/**` et `/api/purchase-orders/**` vers supplier-service (les routes plus précises `/api/projects/{id}/transactions`, `/summary`, `/invoices`, `/capital`, `/competitors`, `/campaigns` et `/suppliers` sont déclarées avant `/api/projects/**`). Vérifie le JWT et transmet l'identité de l'utilisateur.
+Spring Cloud Gateway (port **8080**, ou `GATEWAY_PORT`) : point d'entrée unique des clients (Angular, Postman, Swagger). Atelier 6 : parties 1 (projet), 3 (routes dynamiques `lb://` via Eureka) et 4 (Swagger unifié). La partie 2 (routes statiques) n'est pas reprise : les routes sont dynamiques.
 
-État : conception validée ; code à ajouter.
+- **Routage** (`src/main/resources/routes.properties`) : `/api/projects/**` et `/api/steps/**` → roadmap-service ; `/api/procedures/**` et `/api/trackings/**` → legal-service ; `/api/invoices/**`, `/api/transactions/**`, `/api/capital-contributions/**` → finance-service ; `/api/competitors/**` et `/api/campaigns/**` → marketing-service ; `/api/suppliers/**` et `/api/purchase-orders/**` → supplier-service. Les routes plus précises `/api/projects/{id}/transactions`, `/summary`, `/invoices`, `/capital`, `/competitors`, `/campaigns` et `/suppliers` sont déclarées avant `/api/projects/**`.
+- **Sécurité** : le JWT Keycloak est vérifié (`SecurityConfig`) ; l'en-tête `Authorization` est transmis aux services, qui le vérifient aussi. Publics : Swagger, `/v3/api-docs`, `/actuator/health`.
+- **Swagger unifié** : http://localhost:8080/swagger-ui.html (liste déroulante des 5 services ; chaque service expose `/v3/api-docs`, relayé par `/<service>/v3/api-docs`).
+- **Load balancing** : logs `DEBUG` activés pour observer l'instance choisie (question 2.b de l'atelier). Lancer deux instances d'un service avec un autre `server.port` pour le voir.
+
+État : fonctionne ; `mvn test` (routes, 401 sans token, Swagger public). Pas encore testé avec Keycloak et des services réels.
