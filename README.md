@@ -74,4 +74,4 @@ Ordre de démarrage, un terminal par composant :
 - **Asynchrone** : événement RabbitMQ (`DomainEvent`, exchange `entrepreneurtn.events`, une file par service). Modèle d'émission et de réception dans `service-template`.
 
 ### Créer ton service
-Voir `Backend/service-template/README.md` (copier, renommer, brancher ta base et tes interactions).
+**Lire `AGENTS.md`** (règles de l'équipe, événements, tests, Git : à donner aussi à ton agent IA), puis `Backend/service-template/README.md` (copier, renommer, brancher ta base et tes interactions). Service de référence complet : `Backend/roadmap-service` (sur la branche `feature/roadmap-service` tant que la PR n'est pas fusionnée).
