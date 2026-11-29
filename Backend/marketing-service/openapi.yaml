@@ -39,6 +39,18 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "404":
+          description: Projet introuvable ou inaccessible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/projects/{id}/competitors:
     get:
       summary: Concurrents suivis par un projet
@@ -62,6 +74,24 @@ paths:
                   $ref: "#/components/schemas/CompetitorResponse"
         "401":
           description: Non authentifié (JWT absent ou invalide)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "400":
+          description: Paramètre invalide
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Projet introuvable ou inaccessible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
           content:
             application/problem+json:
               schema:
@@ -109,6 +139,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
     get:
       summary: "Observations de veille d'un concurrent"
       tags:
@@ -141,9 +177,22 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "400":
+          description: Paramètre invalide
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/campaigns:
     post:
       summary: Créer une campagne marketing
+      description: Une nouvelle campagne commence en DRAFT. La date de fin doit être égale ou postérieure à la date de début.
       tags:
         - campaigns
       requestBody:
@@ -171,6 +220,18 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "404":
+          description: Projet introuvable ou inaccessible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/projects/{id}/campaigns:
     get:
       summary: "Campagnes d'un projet, filtrables par statut"
@@ -188,7 +249,7 @@ paths:
           required: false
           schema:
             type: string
-          description: "DRAFT, ACTIVE ou DONE"
+            enum: [DRAFT, ACTIVE, DONE]
       responses:
         "200":
           description: Liste des campagnes
@@ -204,9 +265,31 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "400":
+          description: Paramètre invalide
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Projet introuvable ou inaccessible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/campaigns/{id}/status:
     patch:
       summary: "Changer le statut d'une campagne (ACTIVE publie CampaignLaunched)"
+      description: >-
+        Les transitions autorisées sont DRAFT → ACTIVE et ACTIVE → DONE.
+        Répéter le statut courant est sans effet. La première activation
+        met CampaignLaunched en attente de publication lorsque la messagerie est activée.
       tags:
         - campaigns
       parameters:
@@ -253,6 +336,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
 components:
   securitySchemes:
     bearerAuth:
@@ -282,12 +371,16 @@ components:
         projectId:
           type: integer
           format: int64
+          minimum: 1
         name:
           type: string
+          maxLength: 255
         website:
           type: string
+          maxLength: 2048
         notes:
           type: string
+          maxLength: 16000
     CompetitorResponse:
       type: object
       properties:
@@ -310,10 +403,13 @@ components:
       properties:
         title:
           type: string
+          maxLength: 255
         sourceUrl:
           type: string
+          maxLength: 2048
         summary:
           type: string
+          maxLength: 16000
         observedAt:
           type: string
           format: date
@@ -345,6 +441,7 @@ components:
         projectId:
           type: integer
           format: int64
+          minimum: 1
         channel:
           type: string
           enum:
@@ -354,8 +451,12 @@ components:
             - OTHER
         objective:
           type: string
+          maxLength: 16000
         budget:
           type: number
+          minimum: 0
+          maximum: 999999999.999
+          multipleOf: 0.001
           example: 500.0
         startDate:
           type: string
