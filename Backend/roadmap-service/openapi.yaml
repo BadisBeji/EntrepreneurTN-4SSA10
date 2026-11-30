@@ -10,6 +10,25 @@ security:
   - bearerAuth: []
 paths:
   /api/projects:
+    get:
+      summary: "Mes projets (ceux de l'utilisateur du JWT)"
+      tags:
+        - projects
+      responses:
+        "200":
+          description: Liste des projets de l'utilisateur
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectResponse"
+        "401":
+          description: Non authentifié (JWT absent ou invalide)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
     post:
       summary: Créer un projet et générer sa feuille de route
       tags:
@@ -146,6 +165,43 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/projects/{id}/dashboard:
+    get:
+      summary: "Tableau de bord : progression par domaine et bilan financier (appel synchrone à finance-service)"
+      tags:
+        - roadmap
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "Tableau de bord ; finance est null et financeAvailable false si finance-service est indisponible"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardResponse"
+        "401":
+          description: Non authentifié (JWT absent ou invalide)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Le projet n'appartient pas à l'utilisateur"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: Ressource introuvable
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/steps/{id}/status:
     patch:
       summary: "Changer le statut d'une étape"
@@ -235,8 +291,8 @@ components:
           type: integer
           format: int64
         ownerId:
-          type: integer
-          format: int64
+          type: string
+          description: "Identifiant Keycloak de l'utilisateur (claim sub, UUID)"
         name:
           type: string
         sector:
@@ -292,6 +348,37 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/StepResponse"
+    DashboardResponse:
+      type: object
+      properties:
+        project:
+          $ref: "#/components/schemas/ProjectResponse"
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        byDomain:
+          type: object
+          description: "Clés LEGAL, FINANCE, MARKETING"
+          additionalProperties:
+            type: object
+            properties:
+              total:
+                type: integer
+              done:
+                type: integer
+        finance:
+          type: object
+          nullable: true
+          properties:
+            totalIncome:
+              type: number
+            totalExpense:
+              type: number
+            balance:
+              type: number
+        financeAvailable:
+          type: boolean
     StepStatusUpdate:
       type: object
       required:
