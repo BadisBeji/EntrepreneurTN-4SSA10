@@ -3,7 +3,7 @@
 Ce fichier est destiné aux agents IA (et aux humains) de l'équipe. Lis-le en entier avant de coder. Si une règle te bloque, ne la contourne pas : demande à Badis Beji (socle commun).
 
 ## 1. Contexte
-Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateforme pour entrepreneurs tunisiens, en **microservices Spring Boot 3.5 / Java 17**. Tout tourne sur **une seule machine**, sans Kubernetes. Chaque membre développe **un seul service** ; le socle (Eureka, Gateway, Keycloak, RabbitMQ, modèle de service) est déjà fait et ne se modifie pas dans ta branche.
+Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateforme pour entrepreneurs tunisiens, en **microservices Spring Boot 3.5 / Java 17**. Tout tourne sur **une seule machine**, sans Kubernetes. Chaque membre développe **un seul service** ; le socle (Eureka, Gateway, Keycloak, RabbitMQ, user-service commun, modèle de service) est déjà fait et ne se modifie pas dans ta branche.
 
 | Composant | Port | Remarque |
 |---|---|---|
@@ -16,6 +16,7 @@ Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateform
 | finance-service | 8084 | Mohammed |
 | marketing-service | 8085 | Ilyes |
 | supplier-service | 8086 | Khaled |
+| user-service (commun) | 8087 | toute l'équipe : inscription, connexion, profils, au-dessus de Keycloak (pas de base de données) |
 | MySQL | 3306 | XAMPP ; root sans mot de passe ; une base par service (`<service>_db`, ex. `legal_db`) |
 
 **Ports et noms ne changent pas** : la Gateway route sur `spring.application.name`, les autres membres comptent sur ces ports.
@@ -57,6 +58,7 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 | finance | est appelé par roadmap | **publie** `InvoiceIssued` ; **consomme** `OrderConfirmed` (crée une dépense `EXPENSE`) |
 | marketing | **appelle** roadmap `GET /api/projects/{id}` (vérifie que le projet existe avant de créer une campagne) | **publie** `CampaignLaunched` |
 | supplier | **appelle** roadmap `GET /api/projects/{id}` (même vérification) | **publie** `OrderConfirmed` |
+| user (commun) | **appelle Keycloak** (login, refresh, création et lecture des comptes) ; est appelé par la Gateway et le frontend | **publie** `UserRegistered` (pas encore consommé) |
 
 ### Événements (RabbitMQ)
 - Exchange topic **`entrepreneurtn.events`** ; **routing key = type de l'événement** ; une file par service `<service>.queue` (déclarée par `MessagingConfig` du modèle) ; messages JSON.
@@ -69,6 +71,7 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 | `InvoiceIssued` | finance-service | `projectId`, `invoiceId`, `issuedAt` |
 | `CampaignLaunched` | marketing-service | `projectId`, `campaignId`, `launchedAt` |
 | `OrderConfirmed` | supplier-service | `projectId`, `orderId`, `totalAmount`, `confirmedAt` |
+| `UserRegistered` | user-service | `userId`, `email`, `registeredAt` (jamais de mot de passe) |
 
 - Publier **après** l'enregistrement en base du changement de statut qui le déclenche, jamais avant.
 - Consommer de façon **idempotente** (un même événement reçu deux fois ne doit pas casser les données).
@@ -91,4 +94,5 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 - Port pris sur le poste de Badis : 8080 (Oracle) et 8081 (Apache) : c'est pourquoi la Gateway est sur 8888.
 - Keycloak met ~1 minute à démarrer ; un `401` juste après `docker compose up` peut venir de là.
 - Eureka : un service met ~30 s à apparaître UP ; la Gateway renvoie 503 avant (`lb://` sans instance).
-- Les documents `Documentation/` (schéma, dossier technique, présentation) parlent encore d'un `auth-service` : il n'existe plus, Keycloak le remplace.
+- Les documents `Documentation/` (schéma, dossier technique, présentation) parlent encore d'un `auth-service` : il est remplacé par **user-service** (microservice commun, au-dessus de Keycloak). Le schéma, le dossier technique et la présentation sont à mettre à jour.
+- **Inscription et connexion** : `POST /api/auth/register` et `POST /api/auth/login` (user-service) sont publics. Tout nouveau compte est `ENTREPRENEUR`. Pour tester, on peut se connecter avec ces routes plutôt qu'avec Postman : le `accessToken` renvoyé s'utilise tel quel dans **Authorize**.

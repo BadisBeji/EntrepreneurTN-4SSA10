@@ -27,7 +27,7 @@ class GatewayRoutesTest {
     void everyServiceHasADynamicRoute() {
         List<Route> routes = routeLocator.getRoutes().collectList().block();
         assertThat(routes).extracting(Route::getId).contains(
-                "roadmap-service", "legal-service", "finance-service", "marketing-service", "supplier-service");
+                "roadmap-service", "legal-service", "finance-service", "marketing-service", "supplier-service", "user-service");
         assertThat(routes).filteredOn(r -> r.getId().equals("roadmap-service"))
                 .allSatisfy(r -> assertThat(r.getUri().toString()).isEqualTo("lb://roadmap-service"));
     }
@@ -40,5 +40,15 @@ class GatewayRoutesTest {
     @Test
     void swaggerPortalIsPublic() {
         client.get().uri("/v3/api-docs/swagger-config").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void registerAndLoginArePublicButTheRestOfUserServiceIsNot() {
+        // Sans Eureka dans ce test, la route lb:// repond 503 : ce qui compte, c'est que ce ne soit PAS 401.
+        for (String path : new String[]{"/api/auth/register", "/api/auth/login", "/api/auth/refresh"}) {
+            client.post().uri(path).exchange().expectStatus().value(code -> assertThat(code).isNotEqualTo(401));
+        }
+        client.get().uri("/api/users/me").exchange().expectStatus().isUnauthorized();
+        client.get().uri("/api/users").exchange().expectStatus().isUnauthorized();
     }
 }

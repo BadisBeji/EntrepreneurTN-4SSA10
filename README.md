@@ -15,7 +15,7 @@ Plateforme web qui accompagne les **entrepreneurs et petites agences tunisiennes
 
 Socle commun (Gateway, Eureka, Keycloak, modèle de service) : mis en place par Badis Beji sur `main`.
 
-> **Évolution depuis la validation 1 :** l'`auth-service` est remplacé par **Keycloak** (comptes, rôles et émission des JWT). Le schéma ci-dessous et le dossier technique montrent encore l'`auth-service` : ils seront mis à jour.
+> **Évolution depuis la validation 1 :** l'`auth-service` devient le **user-service** (microservice commun), construit **au-dessus de Keycloak** : Keycloak gère les comptes, les rôles et l'émission des JWT, et le user-service expose l'inscription, la connexion et les profils par l'API de la plateforme. Le schéma ci-dessous et le dossier technique montrent encore l'`auth-service` : ils seront mis à jour.
 
 ## Architecture
 ![Architecture globale](Documentation/Diagrams/01_architecture_globale.png)
@@ -25,6 +25,7 @@ Socle commun (Gateway, Eureka, Keycloak, modèle de service) : mis en place par 
 | api-gateway | entrée unique, routes `lb://` via Eureka, vérification du JWT, Swagger unifié | 8888 | - |
 | eureka-server | annuaire des services | 8761 | - |
 | Keycloak | comptes, rôles, émission des JWT (realm `entrepreneurtn`) | 8180 | - |
+| user-service (commun) | inscription, connexion, profils (au-dessus de Keycloak) | 8087 | aucune (comptes dans Keycloak) |
 | RabbitMQ | broker des événements asynchrones | 5672 (console 15672) | - |
 | roadmap-service | projets, feuille de route, progression | 8082 | MySQL `roadmap_db` |
 | legal-service | démarches légales et administratives | 8083 | MySQL `legal_db` |
@@ -39,7 +40,7 @@ Angular · Spring Boot 3.5 (Java 17) · Spring Cloud Gateway · Eureka · OpenFe
 
 ## Structure du dépôt
 ```
-Backend/        eureka-server, api-gateway, keycloak (realm + script), service-template (modèle à copier),
+Backend/        eureka-server, api-gateway, keycloak (realm), user-service (commun), service-template (modèle à copier),
                 roadmap-service, legal-service, finance-service, marketing-service, supplier-service
                 (un service par dossier : pom.xml, src/, openapi.yaml, README.md)
 Frontend/       application Angular
@@ -65,7 +66,7 @@ Ordre de démarrage, un terminal par composant :
 | 5 | api-gateway | `mvn spring-boot:run` dans `Backend/api-gateway` | http://localhost:8888/swagger-ui.html |
 
 ### Tester (Swagger et Postman, via la Gateway uniquement)
-1. Token : voir `Backend/keycloak/README.md` (compte `entrepreneur.test`).
+1. Token : `POST /api/auth/login` du **user-service** (via la Gateway, sans token) avec `{"email":"entrepreneur.test","password":"Entre#2026"}` : copie le `accessToken`. Pour un nouveau compte : `POST /api/auth/register`. Autre possibilité, directement chez Keycloak : voir `Backend/keycloak/README.md`.
 2. **Swagger** : http://localhost:8888/swagger-ui.html, choisir le service dans la liste, bouton **Authorize**, coller le token.
 3. **Postman** : toutes les requêtes vont sur `http://localhost:8888/api/...` avec *Bearer Token*. Ne jamais appeler un service directement (son port) : la Gateway est l'entrée unique.
 

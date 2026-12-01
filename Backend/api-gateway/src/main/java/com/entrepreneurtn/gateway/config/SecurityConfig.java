@@ -40,6 +40,8 @@ public class SecurityConfig {
                         .pathMatchers("/swagger-ui.html", "/swagger-ui/**", "/webjars/**", "/v3/api-docs/**",
                                 "/*/v3/api-docs", "/actuator/health", "/actuator/info", "/fallback/**").permitAll()
                         .pathMatchers("/actuator/**").hasRole("ADMIN")
+                        // Inscription et connexion : on n'a pas encore de token (routes de user-service)
+                        .pathMatchers("/api/auth/register", "/api/auth/login", "/api/auth/refresh").permitAll()
                         .pathMatchers("/api/**").authenticated()
                         .anyExchange().denyAll())
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakConverter())))
