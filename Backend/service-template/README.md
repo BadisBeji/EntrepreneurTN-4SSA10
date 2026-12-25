@@ -1,13 +1,12 @@
 # service-template
 
-Modèle de microservice prêt à copier. Il contient déjà : Eureka (client), JWT Keycloak (resource server, rôles), Swagger (« Try it out » via la Gateway), Actuator, MySQL (JPA), un exemple **synchrone** (OpenFeign) et un exemple **asynchrone** (RabbitMQ). Les tests passent sans MySQL, Eureka, Keycloak ni RabbitMQ (`mvn test`).
+Modèle de microservice prêt à copier. Il contient déjà : Eureka (client), JWT Keycloak (resource server, rôles), Swagger (« Try it out » via la Gateway), Actuator, MySQL (JPA), un exemple **synchrone** (OpenFeign) et un exemple **asynchrone** (RabbitMQ).
 
 ## Créer ton service (5 minutes)
 1. Copier le dossier : `Backend/service-template` → `Backend/<ton>-service` (ex. `legal-service`). Supprimer `target/`.
 2. Dans `pom.xml` : `artifactId` et `name` = nom du service.
 3. Renommer le package `com.entrepreneurtn.template` → `com.entrepreneurtn.<service>` (ex. `legal`) et la classe `TemplateApplication`.
 4. Dans `src/main/resources/application.properties` : `spring.application.name` (**doit être exactement** `roadmap-service`, `legal-service`, `finance-service`, `marketing-service` ou `supplier-service` : la Gateway route sur ce nom), `server.port`, nom de la base, `app.messaging.bindings` (événements que tu écoutes), `app.peer-service` (service que tu appelles).
-5. Dans `src/test/resources/application.properties` : le même `spring.application.name` (ce fichier remplace celui de `main` pendant les tests).
 6. Supprimer `TemplateController` quand ton propre contrôleur existe, et garder `config/`, `client/`, `messaging/`.
 7. Mettre ton `openapi.yaml` à jour si une route change : c'est le contrat de l'équipe.
 

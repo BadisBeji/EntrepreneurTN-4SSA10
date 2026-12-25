@@ -1,0 +1,196 @@
+<a class="back-link" [routerLink]="editing ? ['/projets', editedId] : '/projets'"
+  ><app-icon name="back" [size]="16" />{{ editing ? 'Retour au projet' : 'Mes projets' }}</a
+>
+<app-page-header
+  [title]="editing ? 'Modifier le projet' : 'Créer un projet'"
+  [description]="
+    editing
+      ? 'Mettez à jour les informations de votre projet.'
+      : 'Votre feuille de route s’adapte à votre activité et à votre statut.'
+  "
+/>
+@if (loading()) {
+  <app-loading-state label="Chargement du projet…" />
+} @else if (loadError()) {
+  <app-error-state [message]="loadError()" (retry)="load()" />
+} @else {
+  <div class="project-form-layout">
+    <form
+      class="form-panel"
+      [formGroup]="form"
+      (ngSubmit)="submit()"
+      [attr.aria-busy]="pending()"
+      novalidate
+    >
+      @if (error()) {
+        <p class="inline-notice error" role="alert" style="margin-bottom: 24px">
+          <app-icon name="warning" />{{ error() }}
+        </p>
+      }
+      <div class="form-section">
+        <h2>Votre activité</h2>
+        <div class="form-stack">
+          <div class="field">
+            <label hlmLabel for="project-name"
+              >Nom du projet <span aria-hidden="true">*</span></label
+            ><input
+              hlmInput
+              id="project-name"
+              formControlName="name"
+              maxlength="255"
+              autocomplete="organization"
+              placeholder="Ex. Atelier Dar Fekhar"
+              required
+              [readonly]="pending()"
+              [attr.aria-invalid]="invalid('name')"
+              [attr.aria-describedby]="invalid('name') ? 'project-name-error' : null"
+            />
+            @if (invalid('name')) {
+              <p class="field-error" id="project-name-error">Donnez un nom à votre projet.</p>
+            }
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label hlmLabel for="project-sector"
+                >Secteur d’activité <span aria-hidden="true">*</span></label
+              ><input
+                hlmInput
+                id="project-sector"
+                formControlName="sector"
+                maxlength="255"
+                list="sector-suggestions"
+                placeholder="Écrivez votre secteur"
+                required
+                [readonly]="pending()"
+                [attr.aria-invalid]="invalid('sector')"
+                aria-describedby="project-sector-help"
+              />
+              <datalist id="sector-suggestions">
+                @for (sector of sectorSuggestions; track sector) {
+                  <option [value]="sector"></option>
+                }
+              </datalist>
+              @if (invalid('sector')) {
+                <p class="field-error">Indiquez le secteur de votre activité.</p>
+              } @else {
+                <p class="field-help" id="project-sector-help">
+                  Libre : des suggestions s’affichent, mais vous pouvez écrire autre chose.
+                </p>
+              }
+            </div>
+            <div class="field">
+              <label hlmLabel for="project-region"
+                >Région <span class="muted optional-mark">(facultatif)</span></label
+              ><input
+                hlmInput
+                id="project-region"
+                formControlName="region"
+                maxlength="255"
+                placeholder="Ex. Sousse"
+                autocomplete="address-level1"
+                [readonly]="pending()"
+              />
+            </div>
+          </div>
+          <div class="field">
+            <label hlmLabel for="project-activity"
+              >Décrivez votre activité <span class="muted optional-mark">(recommandé)</span></label
+            ><textarea
+              hlmInput
+              id="project-activity"
+              class="textarea"
+              formControlName="activity"
+              maxlength="1000"
+              rows="3"
+              placeholder="Ex. Pâtisseries traditionnelles vendues en boutique et sur Instagram, livrées à Sousse."
+              [readonly]="pending()"
+              [attr.aria-invalid]="invalid('activity')"
+              aria-describedby="project-activity-help"
+            ></textarea>
+            <p class="field-help" id="project-activity-help">
+              Ce que vous vendez, à qui, et comment. Plus la description est précise, plus les
+              étapes juridiques, financières et marketing sont adaptées.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <fieldset class="form-section plain-fieldset" [disabled]="pending()">
+        <legend class="fieldset-legend">Type de projet</legend>
+        <div class="type-options">
+          @for (type of types; track type.value) {
+            <label class="type-option"
+              ><input type="radio" formControlName="projectType" [value]="type.value" /><span
+                ><strong>{{ type.label }}</strong
+                ><span>{{ type.help }}</span></span
+              ></label
+            >
+          }
+        </div>
+      </fieldset>
+
+      <fieldset class="form-section plain-fieldset" [disabled]="pending()">
+        <legend class="fieldset-legend">Statut juridique</legend>
+        <p class="field-help">
+          Il fixe les démarches de création. Pas encore décidé ? Laissez « Je ne sais pas encore » :
+          la feuille de route vous aidera à choisir.
+        </p>
+        <div class="type-options">
+          @for (option of legalForms(); track option.value) {
+            <label class="type-option"
+              ><input type="radio" formControlName="legalForm" [value]="option.value" /><span
+                ><strong>{{ option.label }}</strong
+                ><span>{{ option.help }}</span></span
+              ></label
+            >
+          }
+          <label class="type-option"
+            ><input type="radio" formControlName="legalForm" [value]="null" /><span
+              ><strong>Je ne sais pas encore</strong
+              ><span>Le parcours le plus courant pour ce type sera proposé.</span></span
+            ></label
+          >
+        </div>
+      </fieldset>
+
+      @if (editing && planChanged()) {
+        <label class="regenerate-option">
+          <input type="checkbox" formControlName="regenerate" />
+          <span
+            ><strong>Mettre à jour la feuille de route</strong>
+            <span
+              >Les étapes déjà commencées ou terminées sont conservées ; seules les étapes non
+              commencées qui ne s’appliquent plus sont retirées.</span
+            ></span
+          >
+        </label>
+      }
+
+      <div class="form-footer">
+        <button hlmBtn variant="outline" type="button" [disabled]="pending()" (click)="cancel()">
+          Annuler</button
+        ><button hlmBtn type="submit" [disabled]="pending()">
+          @if (editing) {
+            {{ pending() ? 'Enregistrement…' : 'Enregistrer' }}
+          } @else {
+            {{ pending() ? 'Création en cours…' : 'Créer le projet' }}
+            <app-icon name="arrow" [size]="16" />
+          }
+        </button>
+      </div>
+    </form>
+    <aside class="form-aside">
+      <app-icon name="route" [size]="30" />
+      <h2>Une feuille de route à votre mesure</h2>
+      <p>
+        Les étapes suivent le parcours tunisien de votre statut (inscription d’auto-entrepreneur,
+        patente, RNE, JORT, CNSS…) et ajoutent celles de votre secteur : autorisations, hygiène,
+        fournisseurs, visibilité.
+      </p>
+      <p>
+        Montants et délais sont indicatifs : chaque étape signale ce qu’il faut confirmer auprès de
+        l’administration.
+      </p>
+    </aside>
+  </div>
+}

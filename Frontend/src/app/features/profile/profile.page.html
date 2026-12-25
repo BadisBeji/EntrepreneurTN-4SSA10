@@ -1,0 +1,120 @@
+<app-page-header
+  title="Mon profil"
+  description="Complétez les informations utiles à votre activité."
+/>
+@if (loading()) {
+  <app-loading-state label="Chargement de votre profil…" />
+} @else if (error()) {
+  <app-error-state [message]="error()" (retry)="load()" />
+} @else if (user(); as current) {
+  <div class="profile-layout">
+    <aside class="identity-panel" aria-label="Informations du compte">
+      <span class="avatar large" aria-hidden="true">{{ auth.initials() }}</span>
+      <h2>{{ current.fullName || 'Mon compte' }}</h2>
+      <p class="identity-email">{{ current.email }}</p>
+      <div class="identity-roles">
+        @for (role of current.roles; track role) {
+          <app-status-badge [label]="role === 'ADMIN' ? 'Administrateur' : 'Entrepreneur'" />
+        }
+      </div>
+      <p class="identity-help">
+        Ces informations identifient votre compte. Vous pouvez compléter votre activité dans le
+        formulaire.
+      </p>
+    </aside>
+    <form
+      class="form-panel profile-form"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      [attr.aria-busy]="saving()"
+      novalidate
+    >
+      @if (!profile()?.updatedAt) {
+        <p class="inline-notice">
+          <app-icon name="profile" [size]="18" />Votre profil n’a pas encore été renseigné. Ces
+          informations sont facultatives.
+        </p>
+      }
+      @if (saveError()) {
+        <p class="inline-notice error" role="alert"><app-icon name="warning" />{{ saveError() }}</p>
+      }
+      <div class="form-stack">
+        <div class="field">
+          <label hlmLabel for="profile-company">Entreprise</label
+          ><input
+            hlmInput
+            id="profile-company"
+            formControlName="company"
+            autocomplete="organization"
+            maxlength="150"
+            placeholder="Le nom de votre entreprise"
+            [readonly]="saving()"
+            [attr.aria-invalid]="invalid('company')"
+          />
+          @if (invalid('company')) {
+            <p class="field-error">Le nom de l’entreprise doit contenir au plus 150 caractères.</p>
+          }
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label hlmLabel for="profile-phone">Téléphone</label
+            ><input
+              hlmInput
+              id="profile-phone"
+              type="tel"
+              formControlName="phone"
+              autocomplete="tel"
+              placeholder="+216 20 123 456"
+              maxlength="20"
+              [readonly]="saving()"
+              [attr.aria-invalid]="invalid('phone')"
+              aria-describedby="profile-phone-help"
+            />
+            <p id="profile-phone-help" [class]="invalid('phone') ? 'field-error' : 'field-help'">
+              De 6 à 20 caractères : chiffres, espaces et +.
+            </p>
+          </div>
+          <div class="field">
+            <label hlmLabel for="profile-region">Région</label
+            ><input
+              hlmInput
+              id="profile-region"
+              formControlName="region"
+              autocomplete="address-level1"
+              maxlength="100"
+              placeholder="Ex. Tunis"
+              [readonly]="saving()"
+              [attr.aria-invalid]="invalid('region')"
+            />
+          </div>
+        </div>
+        <div class="field">
+          <label hlmLabel for="profile-bio">À propos de votre activité</label
+          ><textarea
+            hlmInput
+            id="profile-bio"
+            formControlName="bio"
+            rows="5"
+            maxlength="500"
+            placeholder="Présentez votre activité en quelques mots."
+            [readonly]="saving()"
+            aria-describedby="profile-bio-help"
+          ></textarea>
+          <p class="bio-count" id="profile-bio-help">
+            {{ form.controls.bio.value.length }} / 500 caractères
+          </p>
+        </div>
+      </div>
+      <div class="form-footer">
+        @if (profile()?.updatedAt; as updatedAt) {
+          <p class="profile-updated">Modifié le {{ updatedAt | appDate }}</p>
+        }
+        <button hlmBtn type="submit" [disabled]="saving() || form.pristine">
+          <app-icon name="check" [size]="16" />{{
+            saving() ? 'Enregistrement en cours…' : 'Enregistrer les modifications'
+          }}
+        </button>
+      </div>
+    </form>
+  </div>
+}

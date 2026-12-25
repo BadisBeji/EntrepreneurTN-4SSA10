@@ -7,7 +7,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
 
-/** Appel SYNCHRONE a legal-service (nom Eureka). Les demarches legales du type de projet alimentent la feuille de route. */
+/**
+ * Appel SYNCHRONE a legal-service (nom Eureka). Les demarches du catalogue sont reliees aux etapes legales
+ * de la feuille de route ; leurs pieces a fournir enrichissent le detail des etapes.
+ */
 @FeignClient(name = "legal-service", configuration = FeignAuthConfig.class)
 public interface LegalClient {
 
@@ -15,6 +18,11 @@ public interface LegalClient {
     List<ProcedureDto> procedures(@RequestParam("projectType") String projectType);
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record ProcedureDto(Long id, String title, String description, String authority, Integer estimatedDays) {
+    record ProcedureDto(Long id, String title, String description, String authority, Integer estimatedDays,
+                        List<DocumentDto> documents) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record DocumentDto(String name, boolean mandatory) {
     }
 }

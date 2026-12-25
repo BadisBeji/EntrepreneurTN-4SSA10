@@ -95,6 +95,86 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+    put:
+      summary: "Modifier un projet (la feuille de route se recalcule avec POST /api/projects/{id}/roadmap/regenerate)"
+      tags:
+        - projects
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProjectRequest"
+      responses:
+        "200":
+          description: Projet modifié
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectResponse"
+        "400":
+          description: "Requête invalide (ou forme juridique incompatible avec le type)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: "Non authentifié (JWT absent ou invalide)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Le projet n'appartient pas à l'utilisateur"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Ressource introuvable"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    delete:
+      summary: "Supprimer un projet et sa feuille de route. Publie l'événement ProjectDeleted."
+      tags:
+        - projects
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "204":
+          description: Projet supprimé
+        "401":
+          description: "Non authentifié (JWT absent ou invalide)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Le projet n'appartient pas à l'utilisateur"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Ressource introuvable"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/projects/{id}/roadmap:
     get:
       summary: "Feuille de route d'un projet"
@@ -122,6 +202,43 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "404":
           description: Ressource introuvable
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+  /api/projects/{id}/roadmap/regenerate:
+    post:
+      summary: "Recalculer la feuille de route après une modification du projet. Statuts conservés ; étapes commencées jamais supprimées."
+      tags:
+        - roadmap
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Feuille de route recalculée
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RegenerateResponse"
+        "401":
+          description: "Non authentifié (JWT absent ou invalide)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Le projet n'appartient pas à l'utilisateur"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "404":
+          description: "Ressource introuvable"
           content:
             application/problem+json:
               schema:
@@ -274,16 +391,33 @@ components:
       properties:
         name:
           type: string
+          maxLength: 255
         sector:
           type: string
+          maxLength: 255
+          description: "Texte libre (ex. Restauration, Développement web). Avec activity, il adapte la feuille de route."
+        activity:
+          type: string
+          maxLength: 1000
+          description: "Description libre de l'activité (facultative)"
         region:
           type: string
+          maxLength: 255
         projectType:
           type: string
           enum:
             - INDIVIDUEL
             - SOCIETE
             - STARTUP
+        legalForm:
+          type: string
+          nullable: true
+          description: "INDIVIDUEL : AUTO_ENTREPRENEUR ou ENTREPRISE_INDIVIDUELLE (défaut). SOCIETE et STARTUP : SUARL ou SARL (défaut). Autre combinaison : 400."
+          enum:
+            - AUTO_ENTREPRENEUR
+            - ENTREPRISE_INDIVIDUELLE
+            - SUARL
+            - SARL
     ProjectResponse:
       type: object
       properties:
@@ -297,10 +431,21 @@ components:
           type: string
         sector:
           type: string
+        activity:
+          type: string
+          nullable: true
         region:
           type: string
         projectType:
           type: string
+        legalForm:
+          type: string
+          description: "Forme effective (celle choisie, sinon la forme par défaut du type)"
+        detectedSectors:
+          type: array
+          description: "Familles d'activité reconnues dans le secteur et l'activité (ex. Restauration et alimentation)"
+          items:
+            type: string
         createdAt:
           type: string
           format: date-time
@@ -310,6 +455,9 @@ components:
         id:
           type: integer
           format: int64
+        code:
+          type: string
+          description: "Clé stable de l'étape dans le plan (ex. SO_RNE) ; null pour les anciennes feuilles de route"
         title:
           type: string
         description:
@@ -320,6 +468,14 @@ components:
             - LEGAL
             - FINANCE
             - MARKETING
+        phase:
+          type: string
+          enum:
+            - CADRAGE
+            - CREATION
+            - OBLIGATIONS
+            - LANCEMENT
+            - CROISSANCE
         position:
           type: integer
         status:
@@ -331,6 +487,30 @@ components:
         refId:
           type: integer
           format: int64
+          nullable: true
+          description: "Id de la démarche liée dans legal-service (événement ProcedureCompleted)"
+        details:
+          type: array
+          description: "Points concrets à réaliser"
+          items:
+            type: string
+        authority:
+          type: string
+          nullable: true
+        estimatedDays:
+          type: integer
+          nullable: true
+        infoUrl:
+          type: string
+          nullable: true
+        prerequisites:
+          type: array
+          description: "Codes des étapes à terminer avant celle-ci (liens entre les nœuds)"
+          items:
+            type: string
+        toVerify:
+          type: boolean
+          description: "Information indicative à confirmer auprès de l'administration"
     RoadmapResponse:
       type: object
       properties:
@@ -379,6 +559,17 @@ components:
               type: number
         financeAvailable:
           type: boolean
+    RegenerateResponse:
+      type: object
+      properties:
+        roadmap:
+          $ref: "#/components/schemas/RoadmapResponse"
+        added:
+          type: integer
+        removed:
+          type: integer
+        kept:
+          type: integer
     StepStatusUpdate:
       type: object
       required:

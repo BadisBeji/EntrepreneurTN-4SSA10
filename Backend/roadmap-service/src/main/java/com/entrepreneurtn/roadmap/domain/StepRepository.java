@@ -13,5 +13,10 @@ public interface StepRepository extends JpaRepository<Step, Long> {
 
     Optional<Step> findFirstByProjectIdAndDomainAndRefId(Long projectId, Step.Domain domain, Long refId);
 
+    Optional<Step> findFirstByProjectIdAndCode(Long projectId, String code);
+
+    /** Ancien comportement, pour les feuilles de route creees avant les codes d'etape. */
     Optional<Step> findFirstByProjectIdAndDomainAndStatusNotOrderByPosition(Long projectId, Step.Domain domain, Step.Status status);
+
+    void deleteByProjectId(Long projectId);
 }

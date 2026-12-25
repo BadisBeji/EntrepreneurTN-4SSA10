@@ -3,7 +3,7 @@
 Ce fichier est destiné aux agents IA (et aux humains) de l'équipe. Lis-le en entier avant de coder. Si une règle te bloque, ne la contourne pas : demande à Badis Beji (socle commun).
 
 ## 1. Contexte
-Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateforme pour entrepreneurs tunisiens, en **microservices Spring Boot 3.5 / Java 17**. Tout tourne sur **une seule machine**, sans Kubernetes. Chaque membre développe **un seul service** ; le socle (Eureka, Gateway, Keycloak, RabbitMQ, modèle de service) est déjà fait et ne se modifie pas dans ta branche.
+Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateforme pour entrepreneurs tunisiens, en **microservices Spring Boot 3.5 / Java 17**. Tout tourne sur **une seule machine**, sans Kubernetes. Chaque membre développe **un seul service** ; le socle (Eureka, Gateway, Keycloak, RabbitMQ, user-service commun, modèle de service) est déjà fait et ne se modifie pas dans ta branche.
 
 | Composant | Port | Remarque |
 |---|---|---|
@@ -16,17 +16,36 @@ Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateform
 | finance-service | 8084 | Mohammed |
 | marketing-service | 8085 | Ilyes |
 | supplier-service | 8086 | Khaled |
-| MySQL | 3306 | XAMPP ; root sans mot de passe ; une base par service (`<service>_db`, ex. `legal_db`) |
+| user-service (commun) | 8087 | inscription, connexion et profils ; comptes dans Keycloak, profil dans PostgreSQL |
+| Frontend Angular 22 | 4200 | **hors Docker** : `npm start` dans `Frontend/` (Node ≥ 24.15) ; toutes les API passent par la Gateway 8888 |
+| MySQL XAMPP | 3306 | facultatif pour le développement hors conteneurs ; non modifié par Compose |
+
+### Bases isolées par service
+
+| Service | Moteur et base | Port hôte | Adresse dans Docker |
+|---|---|---|---|
+| roadmap | MySQL 8.4 `roadmap_db` | 3307 | `mysql:3306` |
+| legal | MySQL 8.4 `legal_db` | 3307 | `mysql:3306` |
+| marketing | MySQL 8.4 `marketing_db` | 3307 | `mysql:3306` |
+| finance | PostgreSQL 17 `finance_db` | 5433 | `postgres:5432` |
+| user | PostgreSQL 17 `user_db` | 5433 | `postgres:5432` |
+| supplier | MongoDB 8 `supplier_db` | 27017 | `mongo:27017`, `authSource=admin` (profil `supplier`) |
+
+**Un serveur par moteur** (un conteneur MySQL, un conteneur PostgreSQL, MongoDB seulement avec le profil `supplier`), et **une base par service** dans ce serveur : une base n'est jamais partagée entre services. Les bases sont créées au premier démarrage par `docker/mysql-init` et `docker/postgres-init`. Identifiants de développement : `app` / `app` ; MySQL root `root` / `root`. Finance et supplier restent à adapter par leurs propriétaires aux moteurs choisis. Les [justifications](Documentation/Justification_bases_de_donnees.md) détaillent ces décisions.
 
 **Ports et noms ne changent pas** : la Gateway route sur `spring.application.name`, les autres membres comptent sur ces ports.
 
 ## 2. Démarrer ton service (ordre)
-1. XAMPP : démarrer MySQL.
-2. `docker compose up -d` (racine du dépôt, Docker Desktop lancé) : Keycloak (~1 min) et RabbitMQ.
-3. `mvn spring-boot:run` dans `Backend/eureka-server`, puis dans ton service, puis dans `Backend/api-gateway`.
-4. Swagger : http://localhost:8888/swagger-ui.html. Token : `Backend/keycloak/README.md`.
+1. Lancer Docker Desktop, vérifier `docker info`.
+2. `docker compose up -d --wait --wait-timeout 300` : Keycloak, RabbitMQ, MySQL et PostgreSQL uniquement.
+3. En mode IntelliJ : démarrer Eureka, ton service, puis la Gateway avec `mvn spring-boot:run`. Les propriétés MySQL existantes pointent encore vers XAMPP ; pour utiliser les bases Docker depuis Windows, définir `SPRING_DATASOURCE_URL` avec `localhost` et le port hôte du tableau, puis l'utilisateur et le mot de passe `app`.
+4. En mode conteneurs : `docker compose --profile apps up -d --build --wait --wait-timeout 300` lance le socle applicatif (Eureka, Gateway, user, roadmap). Le front se lance à part : `npm start` dans `Frontend/`. Ajouter `--profile legal`, `finance`, `marketing` ou `supplier` lorsque le Dockerfile du membre est prêt. Copier le Dockerfile et `.dockerignore` de `service-template`, puis adapter le port.
+5. Interface : http://localhost:4200. Swagger : http://localhost:8888/swagger-ui.html. Dans l'interface, le compte de démonstration utilise `entrepreneur.test@entrepreneurtn.tn` / `Entre#2026`.
 
-`mvn test` doit passer **sans** MySQL, Eureka, Keycloak ni RabbitMQ (H2, JWT simulé). Ne jamais le faire dépendre d'un composant démarré.
+Les conteneurs attendent leurs dépendances saines. Les services utilisent les noms Docker, jamais `localhost`, pour joindre bases, Eureka, RabbitMQ et Keycloak. Conserver ensemble l'émetteur JWT externe et le `jwk-set-uri` interne du compose. Le navigateur continue d'appeler la Gateway sur `localhost:8888`.
+
+`down` conserve les volumes des bases. Keycloak est éphémère après recréation du conteneur ; les comptes importés reviennent. Avant de revenir à IntelliJ, arrêter les applications du profil `apps` pour libérer leurs ports.
+
 
 ## 3. Créer ton service
 1. Branche : `git checkout -b feature/<service>-<sujet>` depuis `main` (ex. `feature/legal-service-init`).
@@ -52,11 +71,12 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 
 | Service | Synchrone | Asynchrone |
 |---|---|---|
-| roadmap | **appelle** legal (`GET /api/procedures?projectType=`) et finance (`GET /api/projects/{id}/summary`) | **consomme** `ProcedureCompleted`, `InvoiceIssued`, `CampaignLaunched` |
+| roadmap | **appelle** legal (`GET /api/procedures?projectType=`) et finance (`GET /api/projects/{id}/summary`) | **consomme** `ProcedureCompleted`, `InvoiceIssued`, `CampaignLaunched` ; **publie** `ProjectDeleted` |
 | legal | est appelé par roadmap | **publie** `ProcedureCompleted` |
 | finance | est appelé par roadmap | **publie** `InvoiceIssued` ; **consomme** `OrderConfirmed` (crée une dépense `EXPENSE`) |
 | marketing | **appelle** roadmap `GET /api/projects/{id}` (vérifie que le projet existe avant de créer une campagne) | **publie** `CampaignLaunched` |
 | supplier | **appelle** roadmap `GET /api/projects/{id}` (même vérification) | **publie** `OrderConfirmed` |
+| user (commun) | **appelle Keycloak** (login, refresh, création et lecture des comptes) ; est appelé par la Gateway et le frontend | **publie** `UserRegistered` (pas encore consommé) |
 
 ### Événements (RabbitMQ)
 - Exchange topic **`entrepreneurtn.events`** ; **routing key = type de l'événement** ; une file par service `<service>.queue` (déclarée par `MessagingConfig` du modèle) ; messages JSON.
@@ -69,17 +89,18 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 | `InvoiceIssued` | finance-service | `projectId`, `invoiceId`, `issuedAt` |
 | `CampaignLaunched` | marketing-service | `projectId`, `campaignId`, `launchedAt` |
 | `OrderConfirmed` | supplier-service | `projectId`, `orderId`, `totalAmount`, `confirmedAt` |
+| `UserRegistered` | user-service | `userId`, `email`, `registeredAt` (jamais de mot de passe) |
+| `ProjectDeleted` | roadmap-service | `projectId`, `ownerId` : chaque service peut supprimer ses données liées à ce projet (consommation recommandée, pas encore implémentée) |
 
 - Publier **après** l'enregistrement en base du changement de statut qui le déclenche, jamais avant.
 - Consommer de façon **idempotente** (un même événement reçu deux fois ne doit pas casser les données).
 - Chaque service garde sa propre copie de `DomainEvent` (le convertisseur JSON se base sur le type du `@RabbitListener`, pas sur la classe de l'émetteur).
 - RabbitMQ doit tourner pour la messagerie : `MESSAGING_ENABLED=true` (défaut `false` dans le modèle ; `true` dans roadmap-service).
 
-## 6. Tests attendus
-- `mvn test` vert, sans infrastructure : H2 en mémoire, `@MockitoBean` sur les clients Feign, `jwt()` de `spring-security-test` pour le token.
-- Au minimum : création (201), validation (400), absence de token (401), ressource inconnue (404), et une règle métier propre à ton service.
-- **Piège** : `src/test/resources/application.properties` **remplace** celui de `main` pendant les tests : il doit contenir `spring.application.name` et tout ce que ton code lit.
-- Parcours manuel à faire avant ta PR : token Keycloak → Swagger (`Authorize`) → requête via la Gateway → événement visible dans la console RabbitMQ (http://localhost:15672).
+## 6. Tester son service
+Comme dans le cours, les tests se font **à la main** avec Swagger UI et Postman ; aucun test automatique (JUnit, Vitest, Playwright) n'est exigé ni ajouté au socle. Les tests déjà présents dans un service restent à la charge de son responsable.
+- Parcours à faire avant ta PR : token (`POST /api/auth/login`) → Swagger (`Authorize`) → requête via la Gateway → événement visible dans la console RabbitMQ (http://localhost:15672).
+- Vérifier au minimum : création (201), validation (400), absence de token (401), ressource inconnue (404), et une règle métier propre à ton service.
 
 ## 7. Git
 - `main` = stable (le socle y est). `develop` n'est pas utilisé tant qu'il n'y a pas besoin.
@@ -91,4 +112,20 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 - Port pris sur le poste de Badis : 8080 (Oracle) et 8081 (Apache) : c'est pourquoi la Gateway est sur 8888.
 - Keycloak met ~1 minute à démarrer ; un `401` juste après `docker compose up` peut venir de là.
 - Eureka : un service met ~30 s à apparaître UP ; la Gateway renvoie 503 avant (`lb://` sans instance).
-- Les documents `Documentation/` (schéma, dossier technique, présentation) parlent encore d'un `auth-service` : il n'existe plus, Keycloak le remplace.
+- Les documents **phase 2** et le schéma global sont à jour avec **user-service** au-dessus de Keycloak. Les Word/PPT initiaux et les autres diagrammes de validation 1 restent historiques : ne pas reprendre leurs anciennes mentions d'auth-service, de Gateway 8080 ou de six MySQL.
+- **Inscription et connexion** : `POST /api/auth/register` et `POST /api/auth/login` (user-service) sont publics. Tout nouveau compte est `ENTREPRENEUR`. Pour tester, on peut se connecter avec ces routes plutôt qu'avec Postman : le `accessToken` renvoyé s'utilise tel quel dans **Authorize**.
+
+## 9. Frontend commun
+
+Angular 22 standalone, signals et syntaxe `@if/@for`, Tailwind 4 et composants Helm copiés dans `Frontend/src/app/ui/`. Les primitives viennent de Spartan Brain et les icônes du package officiel `@lucide/angular`. Public Sans est auto-hébergée. Le [README frontend](Frontend/README.md), PRODUCT.md et DESIGN.md sont les références.
+
+- Node compatible : `^22.22.3`, `^24.15.0` ou `>=26`. Le build Docker utilise Node 24 ; installer avec `npm ci`.
+- Dossiers : `core/auth`, `core/http`, `core/config`, `layout`, `shared`, `ui`, puis un dossier `features/<domaine>` par domaine.
+- Routes : `/connexion`, `/inscription`, `/`, `/projets`, `/projets/nouveau`, `/projets/:projectId/feuille-de-route`, `/profil`. Les onglets juridique, finance, marketing et fournisseurs sont préparés dans leur domaine et restent désactivés tant qu'ils sont des squelettes.
+- Tous les appels passent par `API_BASE_URL`. Aucun appel direct à un port de service ; aucun propriétaire envoyé par le formulaire.
+- Access token en mémoire, refresh token dans `sessionStorage`, refresh partagé et un seul rejeu après 401. Utiliser la coquille existante, sans deuxième authentification.
+- Chaque écran traite chargement, vide, erreur avec reprise et réussite. Préserver la saisie après erreur. Les changements optimistes doivent revenir à l'état précédent si l'API refuse.
+- Navigation clavier, focus visible, champs nommés, messages accessibles, contrastes AA et mouvement réduit obligatoires. Textes en français et données réelles.
+- Vérifications : `npm run lint` et `npm run build`, puis un parcours à la main dans le navigateur avec la pile Docker.
+
+Les services API des quatre domaines des collègues contiennent des TODO explicites et des types issus de leurs contrats. Suivre le README du dossier. Ne pas relancer leur générateur de squelettes après implémentation sans préserver les changements du membre.

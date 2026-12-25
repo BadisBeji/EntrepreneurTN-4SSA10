@@ -1,0 +1,31 @@
+flowchart TB
+  B["Navigateur · Angular 22<br/>localhost:4200 (hors Docker)"]
+  G["API Gateway · 8888<br/>Routes /api/** · JWT · CORS"]
+  K["Keycloak · 8180<br/>Comptes · rôles · jetons"]
+  E["Eureka · 8761<br/>Découverte des services"]
+  Q["RabbitMQ · 5672 / 15672<br/>entrepreneurtn.events"]
+  B -->|HTTP + Bearer| G
+  K -->|Clés JWT| G
+  K -->|Comptes et jetons| U
+  E -. Résolution lb:// .-> G
+  U["user-service<br/>8087"]
+  R["roadmap-service<br/>8082"]
+  L["legal-service<br/>8083"]
+  A["finance-service<br/>8084"]
+  M["marketing-service<br/>8085"]
+  S["supplier-service<br/>8086"]
+  G --> U & R & L & A & M & S
+  PG[("PostgreSQL 17 · 1 conteneur<br/>user_db · finance_db")]
+  MY[("MySQL 8.4 · 1 conteneur<br/>roadmap_db · legal_db · marketing_db")]
+  MO[("MongoDB 8 · 1 conteneur<br/>supplier_db")]
+  U & A --> PG
+  R & L & M --> MY
+  S --> MO
+  Q ---|Événements JSON| R & L & A & M & S & U
+
+  classDef common fill:#eaf2ec,stroke:#205c46,color:#202b25,stroke-width:1.5px;
+  classDef data fill:#f8f9f6,stroke:#64796b,color:#202b25;
+  classDef colleague fill:#fff,stroke:#849588,color:#202b25,stroke-dasharray:5 4;
+  class B,G,K,E,Q,U,R common;
+  class PG,MY,MO data;
+  class L,A,M,S colleague;

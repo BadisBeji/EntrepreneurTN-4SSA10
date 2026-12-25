@@ -1,6 +1,6 @@
 # Keycloak (authentification)
 
-Keycloak remplace l'ancien `auth-service` : il gère les comptes, les rôles et émet les JWT. Hors cours (choix de l'équipe) : aucun code à écrire, seulement de la configuration. Il tourne dans Docker (`docker-compose.yml` à la racine du dépôt), avec RabbitMQ.
+Keycloak gère les comptes, les rôles et émet les JWT. Hors cours (choix de l'équipe) : aucun code à écrire, seulement de la configuration. Le microservice commun **user-service** (`Backend/user-service`) s'appuie dessus : c'est lui qui expose l'inscription (`POST /api/auth/register`), la connexion (`POST /api/auth/login`) et les profils par l'API de la plateforme. Il tourne dans Docker (`docker-compose.yml` à la racine du dépôt), avec RabbitMQ.
 
 | | |
 |---|---|
