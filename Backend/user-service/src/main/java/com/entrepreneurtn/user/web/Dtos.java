@@ -37,4 +37,17 @@ public final class Dtos {
     public record UserResponse(String id, String email, String fullName, List<String> roles, boolean enabled,
                                Instant createdAt) {
     }
+
+    /** PUT remplace les champs du profil ; null ou chaine vide permet d'effacer une valeur. */
+    public record ProfileRequest(
+            @Pattern(regexp = "(?:(?=.*[0-9])[+0-9 ]{6,20})?",
+                    message = "le téléphone doit contenir de 6 à 20 caractères (chiffres, espaces, +)") String phone,
+            @Size(max = 150) String company,
+            @Size(max = 100) String region,
+            @Size(max = 500) String bio) {
+    }
+
+    public record ProfileResponse(String userId, String phone, String company, String region, String bio,
+                                  Instant updatedAt) {
+    }
 }

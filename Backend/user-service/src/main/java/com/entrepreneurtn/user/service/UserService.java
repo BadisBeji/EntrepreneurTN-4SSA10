@@ -1,5 +1,7 @@
 package com.entrepreneurtn.user.service;
 
+import com.entrepreneurtn.user.domain.UserProfile;
+import com.entrepreneurtn.user.domain.UserProfileRepository;
 import com.entrepreneurtn.user.keycloak.KeycloakClient;
 import com.entrepreneurtn.user.keycloak.KeycloakClient.KcUser;
 import com.entrepreneurtn.user.keycloak.KeycloakClient.NewUser;
@@ -13,15 +15,20 @@ import com.entrepreneurtn.user.web.Dtos.LoginRequest;
 import com.entrepreneurtn.user.web.Dtos.RegisterRequest;
 import com.entrepreneurtn.user.web.Dtos.TokenResponse;
 import com.entrepreneurtn.user.web.Dtos.UserResponse;
+import com.entrepreneurtn.user.web.Dtos.ProfileRequest;
+import com.entrepreneurtn.user.web.Dtos.ProfileResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -29,7 +36,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 
 /**
- * Comptes et connexion. Les comptes vivent dans Keycloak : ce service n'a pas de base de donnees.
+ * Comptes et connexion dans Keycloak, profils applicatifs dans PostgreSQL.
  * Il ne stocke ni ne journalise jamais un mot de passe.
  */
 @Service
@@ -45,10 +52,12 @@ public class UserService {
 
     private final KeycloakClient keycloak;
     private final EventPublisher publisher;
+    private final UserProfileRepository profiles;
 
-    public UserService(KeycloakClient keycloak, EventPublisher publisher) {
+    public UserService(KeycloakClient keycloak, EventPublisher publisher, UserProfileRepository profiles) {
         this.keycloak = keycloak;
         this.publisher = publisher;
+        this.profiles = profiles;
     }
 
     // ---------------------------------------------------------------- inscription, connexion
@@ -86,6 +95,26 @@ public class UserService {
     }
 
     // ---------------------------------------------------------------- profils
+
+    @Transactional(readOnly = true)
+    public ProfileResponse profile(String userId) {
+        return profiles.findById(userId).map(UserService::toProfile)
+                .orElseGet(() -> new ProfileResponse(userId, null, null, null, null, null));
+    }
+
+    /** Creation concurrente sans conflit de cle ; insertion et mise a jour dans une seule transaction. */
+    @Transactional
+    public ProfileResponse updateProfile(String userId, ProfileRequest request) {
+        Instant now = Instant.now();
+        profiles.insertIfAbsent(userId, LocalDateTime.ofInstant(now, ZoneOffset.UTC));
+        profiles.updateProfile(userId, request.phone(), request.company(), request.region(), request.bio(), now);
+        return toProfile(profiles.findById(userId).orElseThrow());
+    }
+
+    private static ProfileResponse toProfile(UserProfile profile) {
+        return new ProfileResponse(profile.getUserId(), profile.getPhone(), profile.getCompany(), profile.getRegion(),
+                profile.getBio(), profile.getUpdatedAt());
+    }
 
     /** Profil de l'utilisateur connecte, lu dans son JWT (aucun appel a Keycloak). */
     public UserResponse me(Authentication authentication) {

@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
   title: user-service (commun)
-  version: 0.1.0
-  description: "Microservice commun : inscription, connexion et profils. Les comptes, les mots de passe et les rôles vivent dans Keycloak ; ce service ne stocke rien. Tout nouveau compte reçoit le rôle ENTREPRENEUR (ADMIN ne s'obtient jamais par l'API). Publie l'événement UserRegistered."
+  version: 0.2.0
+  description: "Microservice commun : inscription, connexion et profils. Les comptes, les mots de passe et les rôles vivent dans Keycloak ; les profils applicatifs sont dans PostgreSQL. Tout nouveau compte reçoit le rôle ENTREPRENEUR (ADMIN ne s'obtient jamais par l'API). Publie l'événement UserRegistered."
 servers:
   - url: "http://localhost:8087"
     description: "local (en production : via l'API Gateway sur 8888)"
@@ -138,6 +138,44 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+  /api/users/me/profile:
+    get:
+      summary: "Lire son profil applicatif (identifiant pris uniquement dans le sub du JWT)"
+      tags: [users]
+      responses:
+        "200":
+          description: "Profil ; si aucun profil n'existe, userId vaut le sub et tous les autres champs sont null. Aucune ligne n'est créée à la lecture."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+        "401":
+          description: Non authentifié (JWT absent ou invalide)
+    put:
+      summary: "Créer ou remplacer son profil applicatif"
+      description: "L'identifiant vient exclusivement du JWT, jamais du corps ou des paramètres. Les champs omis deviennent null ; null ou une chaîne vide efface une valeur. L'écriture est transactionnelle, y compris lors de créations concurrentes."
+      tags: [users]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileRequest"
+      responses:
+        "200":
+          description: Profil créé ou remplacé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfileResponse"
+        "400":
+          description: Téléphone ou taille d'un champ invalide
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: Non authentifié (JWT absent ou invalide)
   /api/users:
     get:
       summary: "Liste des comptes (ADMIN), paginée, 50 au plus par page"
@@ -285,6 +323,46 @@ components:
         tokenType:
           type: string
           example: Bearer
+    ProfileRequest:
+      type: object
+      description: "Tous les champs sont facultatifs. PUT remplace l'ensemble du profil."
+      properties:
+        phone:
+          type: string
+          nullable: true
+          maxLength: 20
+          pattern: '(?:(?=.*[0-9])[+0-9 ]{6,20})?'
+          description: "Vide ou 6 à 20 caractères : chiffres, espaces, + ; au moins un chiffre."
+          example: "+216 20 123 456"
+        company:
+          type: string
+          nullable: true
+          maxLength: 150
+        region:
+          type: string
+          nullable: true
+          maxLength: 100
+        bio:
+          type: string
+          nullable: true
+          maxLength: 500
+    ProfileResponse:
+      allOf:
+        - $ref: "#/components/schemas/ProfileRequest"
+        - type: object
+          required: [userId, phone, company, region, bio, updatedAt]
+          properties:
+            userId:
+              type: string
+              format: uuid
+              readOnly: true
+              description: "sub du JWT Keycloak de l'appelant"
+            updatedAt:
+              type: string
+              format: date-time
+              nullable: true
+              readOnly: true
+              description: "Dernière écriture en UTC ; null si le profil n'a jamais été enregistré."
     UserResponse:
       type: object
       properties:
