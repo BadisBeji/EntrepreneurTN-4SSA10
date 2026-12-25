@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: finance-service
   version: 0.1.0
-  description: "Facturation, comptabilité simple et gestion du capital. Publie l'événement InvoiceIssued. Montants DECIMAL(12,3) en dinars tunisiens."
+  description: "Facturation, comptabilité simple et gestion du capital. Publie InvoiceIssued et consomme OrderConfirmed. Montants DECIMAL(12,3) en dinars tunisiens. Chaque facture, transaction et apport appartient à l'utilisateur du JWT (claim sub) : un utilisateur ne voit que les siens, un ADMIN voit tout. vatRate est un pourcentage (19 = 19 %)."
 servers:
   - url: "http://localhost:8084"
     description: "local (en production : via l'API Gateway sur 8888)"
@@ -64,6 +64,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Appartient à un autre utilisateur"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "404":
           description: Ressource introuvable
           content:
@@ -97,6 +103,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/InvoiceResponse"
+        "400":
+          description: "Paramètre invalide (statut inconnu, date mal formée, to avant from)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "401":
           description: Non authentifié (JWT absent ou invalide)
           content:
@@ -136,6 +148,12 @@ paths:
                 $ref: "#/components/schemas/Problem"
         "401":
           description: Non authentifié (JWT absent ou invalide)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "403":
+          description: "Appartient à un autre utilisateur"
           content:
             application/problem+json:
               schema:
@@ -215,6 +233,12 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/TransactionResponse"
+        "400":
+          description: "Paramètre invalide (statut inconnu, date mal formée, to avant from)"
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
         "401":
           description: Non authentifié (JWT absent ou invalide)
           content:
