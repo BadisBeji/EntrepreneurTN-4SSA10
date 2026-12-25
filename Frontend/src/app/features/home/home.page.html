@@ -1,0 +1,70 @@
+<app-page-header
+  title="Accueil"
+  description="Retrouvez vos projets et les étapes de votre activité."
+  ><a hlmBtn routerLink="/projets/nouveau"
+    ><app-icon name="plus" [size]="17" />Créer un projet</a
+  ></app-page-header
+>
+@if (store.loading()) {
+  <app-loading-state label="Chargement de vos projets…" />
+} @else if (store.error()) {
+  <app-error-state [message]="store.error()" (retry)="store.load()" />
+} @else if (!store.projects().length) {
+  <app-empty-state
+    title="Votre premier projet"
+    description="Une feuille de route rassemble les étapes à suivre pour lancer votre activité. Créez un projet pour retrouver ces étapes et suivre votre progression."
+    icon="route"
+    ><a hlmBtn routerLink="/projets/nouveau"
+      ><app-icon name="plus" [size]="16" />Créer mon premier projet</a
+    ></app-empty-state
+  >
+} @else {
+  <section aria-labelledby="recent-projects-title">
+    <div class="section-header">
+      <div>
+        <h2 id="recent-projects-title">Projets récents</h2>
+        <p>Continuez là où vous en étiez.</p>
+      </div>
+      <a hlmBtn variant="link" routerLink="/projets"
+        >Tous les projets<app-icon name="arrow" [size]="15"
+      /></a>
+    </div>
+    <div class="recent-project-list">
+      @for (item of store.projects().slice(0, 4); track item.project.id) {
+        <a class="recent-project" [routerLink]="['/projets', item.project.id]">
+          <div>
+            <h3 class="recent-project-title">{{ item.project.name }}</h3>
+            <p class="project-row-meta">
+              {{ item.project.sector }}
+              @if (item.project.region) {
+                · {{ item.project.region }}
+              }
+              <span class="hide-mobile"> · Créé le {{ item.project.createdAt | appDate }}</span>
+            </p>
+          </div>
+          @if (item.progress !== null) {
+            <div>
+              <div class="progress-label">
+                <span>Progression</span><span>{{ item.progress }} %</span>
+              </div>
+              <progress
+                [value]="item.progress"
+                max="100"
+                [attr.aria-label]="'Progression de ' + item.project.name"
+              ></progress>
+            </div>
+          } @else {
+            <span class="progress-unavailable">Progression indisponible</span>
+          }
+          <app-icon name="arrow" [size]="17" />
+        </a>
+      }
+    </div>
+  </section>
+  <p class="home-note">
+    <app-icon name="route" /><span
+      >Chaque projet possède sa propre feuille de route. Vous pouvez mettre à jour ses étapes et
+      retrouver les différents domaines depuis sa page.</span
+    >
+  </p>
+}

@@ -1,0 +1,96 @@
+<a href="#main-content" class="skip-link">Aller au contenu</a>
+<ng-template #navigation>
+  <nav class="main-navigation" aria-label="Navigation principale">
+    <a
+      class="nav-link"
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      ariaCurrentWhenActive="page"
+      (click)="closeMenu()"
+      ><app-icon name="home" />Accueil</a
+    >
+    <a
+      class="nav-link"
+      routerLink="/projets"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      (click)="closeMenu()"
+      ><app-icon name="folder" />Projets</a
+    >
+    <a
+      class="nav-link"
+      routerLink="/profil"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      (click)="closeMenu()"
+      ><app-icon name="profile" />Profil</a
+    >
+  </nav>
+</ng-template>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="wordmark" routerLink="/"
+      ><span class="wordmark-mark"><app-icon name="compass" [size]="19" /></span>EntrepreneurTN</a
+    ><ng-container [ngTemplateOutlet]="navigation" />
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <div class="topbar-start">
+        <button
+          class="icon-button mobile-menu-button"
+          type="button"
+          aria-label="Ouvrir le menu"
+          aria-controls="mobile-navigation"
+          [attr.aria-expanded]="menuOpen()"
+          (click)="openMenu()"
+        >
+          <app-icon name="menu" />
+        </button>
+        <nav class="breadcrumbs" aria-label="Fil d’Ariane">
+          <a class="breadcrumb-root" routerLink="/">Mon espace</a
+          ><app-icon class="breadcrumb-root" name="arrow" [size]="12" /><span>{{ section() }}</span>
+        </nav>
+      </div>
+      <div class="account-actions">
+        <a
+          class="account-link"
+          routerLink="/profil"
+          [attr.aria-label]="'Profil de ' + auth.displayName()"
+          ><span class="avatar" aria-hidden="true">{{ auth.initials() }}</span
+          ><span class="account-name" [title]="auth.displayName()">{{
+            auth.displayName()
+          }}</span></a
+        >
+        <button
+          class="icon-button"
+          type="button"
+          aria-label="Se déconnecter"
+          title="Se déconnecter"
+          (click)="auth.logout()"
+        >
+          <app-icon name="logout" [size]="18" />
+        </button>
+      </div>
+    </header>
+    <main id="main-content" class="main-content" tabindex="-1">
+      <router-outlet (activate)="focusContent()" />
+    </main>
+  </div>
+</div>
+<dialog
+  #drawer
+  id="mobile-navigation"
+  class="mobile-drawer"
+  aria-label="Menu de navigation"
+  (close)="menuOpen.set(false)"
+>
+  <div class="drawer-heading">
+    <a class="wordmark" routerLink="/" (click)="closeMenu()"
+      ><span class="wordmark-mark"><app-icon name="compass" [size]="18" /></span>EntrepreneurTN</a
+    ><button type="button" class="icon-button" aria-label="Fermer le menu" (click)="closeMenu()">
+      <app-icon name="close" />
+    </button>
+  </div>
+  <ng-container [ngTemplateOutlet]="navigation" />
+</dialog>

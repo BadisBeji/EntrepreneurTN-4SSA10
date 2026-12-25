@@ -1,0 +1,100 @@
+<a class="back-link" routerLink="/projets"><app-icon name="back" [size]="16" />Mes projets</a>
+@if (loading()) {
+  <app-page-header title="Projet" /><app-loading-state label="Chargement du projet…" />
+} @else if (error()) {
+  <app-page-header title="Projet" /><app-error-state [message]="error()" (retry)="retry()" />
+} @else if (project(); as current) {
+  <header class="project-heading">
+    <div>
+      <div class="project-title-row">
+        <h1 tabindex="-1">{{ current.name }}</h1>
+        <app-status-badge [label]="typeLabel(current)" />
+      </div>
+      <div class="project-meta">
+        <span>{{ legalFormLabels[current.legalForm] }}</span>
+        <span>{{ current.sector }}</span>
+        @if (current.region) {
+          <span>{{ current.region }}</span>
+        }
+        <span>Créé le {{ current.createdAt | appDate }}</span>
+      </div>
+      @if (current.activity) {
+        <p class="project-activity">{{ current.activity }}</p>
+      }
+    </div>
+    <div class="project-actions">
+      <a hlmBtn variant="outline" size="sm" [routerLink]="['/projets', current.id, 'modifier']"
+        >Modifier</a
+      >
+      <button
+        hlmBtn
+        variant="ghost"
+        size="sm"
+        type="button"
+        class="danger-text"
+        (click)="askDelete()"
+      >
+        Supprimer
+      </button>
+    </div>
+  </header>
+  <nav class="project-tabs" aria-label="Domaines du projet">
+    <a
+      class="project-tab"
+      routerLink="feuille-de-route"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      ><app-icon name="route" [size]="16" />Feuille de route</a
+    >
+    <button class="project-tab" type="button" disabled>
+      Juridique<span class="coming-soon">À venir</span>
+    </button>
+    <button class="project-tab" type="button" disabled>
+      Finance<span class="coming-soon">À venir</span>
+    </button>
+    <button class="project-tab" type="button" disabled>
+      Marketing<span class="coming-soon">À venir</span>
+    </button>
+    <button class="project-tab" type="button" disabled>
+      Fournisseurs<span class="coming-soon">À venir</span>
+    </button>
+  </nav>
+  <router-outlet />
+
+  <dialog
+    #deleteDialog
+    class="confirm-dialog"
+    aria-labelledby="delete-title"
+    aria-describedby="delete-description"
+    (cancel)="deleting() && $event.preventDefault()"
+  >
+    <h2 id="delete-title">Supprimer « {{ current.name }} » ?</h2>
+    <p id="delete-description">
+      Le projet et toute sa feuille de route seront supprimés définitivement. Les autres services
+      (finance, marketing…) sont prévenus pour effacer leurs données liées.
+    </p>
+    @if (deleteError()) {
+      <p class="inline-notice error" role="alert"><app-icon name="warning" />{{ deleteError() }}</p>
+    }
+    <div class="confirm-actions">
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [disabled]="deleting()"
+        (click)="closeDelete()"
+      >
+        Annuler
+      </button>
+      <button
+        hlmBtn
+        type="button"
+        class="danger-button"
+        [disabled]="deleting()"
+        (click)="confirmDelete()"
+      >
+        {{ deleting() ? 'Suppression…' : 'Supprimer définitivement' }}
+      </button>
+    </div>
+  </dialog>
+}

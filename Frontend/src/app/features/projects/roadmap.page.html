@@ -1,0 +1,360 @@
+@if (loading()) {
+  <app-loading-state label="Chargement de la feuille de route…" />
+} @else if (error()) {
+  <app-error-state [message]="error()" (retry)="load()" />
+} @else {
+  <div class="roadmap-layout">
+    <div class="roadmap-main">
+      <section class="roadmap-progress" aria-labelledby="progress-title">
+        <div class="roadmap-progress-top">
+          <div>
+            <h2 id="progress-title">Votre progression</h2>
+            <p>
+              {{ done() }} étape{{ done() > 1 ? 's' : '' }} terminée{{ done() > 1 ? 's' : '' }} sur
+              {{ total() }}
+            </p>
+          </div>
+          <span class="progress-number">{{ progress() }} %</span>
+        </div>
+        <progress
+          [value]="progress()"
+          max="100"
+          aria-label="Progression globale du projet"
+        ></progress>
+        @if (dashboard()?.project; as project) {
+          <div class="plan-basis">
+            <span class="plan-basis-label">Plan adapté à</span>
+            <span class="chip">{{ legalFormLabels[project.legalForm] }}</span>
+            @for (sector of project.detectedSectors; track sector) {
+              <span class="chip">{{ sector }}</span>
+            } @empty {
+              <span class="chip chip-muted">Secteur non reconnu : étapes générales</span>
+            }
+          </div>
+        }
+        @if (toVerifyCount()) {
+          <p class="roadmap-hint">
+            <app-icon name="warning" [size]="17" /><span
+              >{{ toVerifyCount() }} étapes contiennent des montants ou délais indicatifs, tirés de
+              sources publiques : confirmez-les auprès de l’administration concernée.</span
+            >
+          </p>
+        }
+      </section>
+
+      <div class="section-header roadmap-toolbar">
+        <h2>Les étapes du projet</h2>
+        <div class="roadmap-tools">
+          <div class="view-switch" role="group" aria-label="Affichage des étapes">
+            <button
+              type="button"
+              [class.active]="view() === 'graph'"
+              [attr.aria-pressed]="view() === 'graph'"
+              (click)="setView('graph')"
+            >
+              Parcours
+            </button>
+            <button
+              type="button"
+              [class.active]="view() === 'list'"
+              [attr.aria-pressed]="view() === 'list'"
+              (click)="setView('list')"
+            >
+              Liste
+            </button>
+          </div>
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            type="button"
+            [disabled]="updating().size > 0 || regenerating()"
+            (click)="load()"
+          >
+            <app-icon name="refresh" [size]="15" />Actualiser
+          </button>
+          <button
+            hlmBtn
+            variant="ghost"
+            size="sm"
+            type="button"
+            [disabled]="updating().size > 0 || regenerating()"
+            (click)="regenerate()"
+            title="Recalcule les étapes à partir du secteur, de l’activité et du statut actuels"
+          >
+            {{ regenerating() ? 'Mise à jour…' : 'Recalculer le plan' }}
+          </button>
+        </div>
+      </div>
+
+      @if (view() === 'graph') {
+        <div
+          class="roadmap-graph-scroll"
+          tabindex="0"
+          role="region"
+          aria-label="Parcours du projet, par phase. Faites défiler horizontalement."
+        >
+          <div
+            class="roadmap-graph"
+            [style.width.px]="layout().width"
+            [style.height.px]="layout().height"
+          >
+            <svg
+              class="roadmap-edges"
+              [attr.width]="layout().width"
+              [attr.height]="layout().height"
+              aria-hidden="true"
+            >
+              @for (edge of layout().edges; track edge.from + '-' + edge.to) {
+                <path
+                  [attr.d]="edge.path"
+                  [class.done]="edge.done"
+                  [class.far]="edge.span > 1"
+                  [class.related]="related(edge.from, edge.to)"
+                />
+              }
+            </svg>
+            @for (column of layout().columns; track column.phase) {
+              <div class="phase-header" [style.left.px]="column.x" [style.width.px]="nodeWidth">
+                <strong>{{ phaseLabels[column.phase] }}</strong>
+                <span>{{ column.done }} / {{ column.total }}</span>
+              </div>
+            }
+            @for (node of layout().nodes; track node.step.id) {
+              <button
+                type="button"
+                class="roadmap-node"
+                [attr.data-domain]="node.step.domain"
+                [attr.data-status]="node.step.status"
+                [class.waiting]="node.waiting"
+                [class.ready]="!node.waiting && node.step.status !== 'DONE'"
+                [class.selected]="selectedId() === node.step.id"
+                [style.left.px]="node.x"
+                [style.top.px]="node.y"
+                [style.width.px]="nodeWidth"
+                [style.height.px]="nodeHeight"
+                [attr.aria-pressed]="selectedId() === node.step.id"
+                [attr.aria-label]="nodeLabel(node.step, node.waiting)"
+                (click)="select(node.step)"
+              >
+                <span class="node-domain">{{ domainLabels[node.step.domain] }}</span>
+                <span class="node-title">{{ node.step.title }}</span>
+                <span class="node-meta">
+                  <span class="node-status" aria-hidden="true">
+                    @if (node.step.status === 'DONE') {
+                      <app-icon name="check" [size]="12" />
+                    }
+                  </span>
+                  {{ node.waiting ? 'En attente' : statusLabels[node.step.status] }}
+                  @if (node.step.estimatedDays) {
+                    <span class="node-days">· ≈ {{ node.step.estimatedDays }} j</span>
+                  }
+                </span>
+              </button>
+            }
+          </div>
+        </div>
+        <ul class="roadmap-legend" aria-label="Légende">
+          <li><span class="legend-dot" data-domain="LEGAL"></span>Juridique</li>
+          <li><span class="legend-dot" data-domain="FINANCE"></span>Finance</li>
+          <li><span class="legend-dot" data-domain="MARKETING"></span>Marketing</li>
+          <li><span class="legend-ready"></span>À faire maintenant</li>
+          <li>
+            <span class="legend-line"></span>Étape à terminer avant (sélectionnez une étape pour
+            voir tous ses liens)
+          </li>
+        </ul>
+      } @else {
+        @for (domain of domains; track domain) {
+          <section class="domain-section" [attr.aria-label]="domainLabels[domain]">
+            <header class="domain-heading">
+              <h2>{{ domainLabels[domain] }}</h2>
+              <span>{{ completedFor(domain) }} / {{ stepsFor(domain).length }}</span>
+            </header>
+            @for (step of stepsFor(domain); track step.id) {
+              <div class="step-row">
+                <span class="step-marker" [class.done]="step.status === 'DONE'" aria-hidden="true">
+                  @if (step.status === 'DONE') {
+                    <app-icon name="check" [size]="13" />
+                  }
+                </span>
+                <div class="step-copy">
+                  <h3>
+                    <button type="button" class="link-button" (click)="select(step)">
+                      {{ step.title }}
+                    </button>
+                  </h3>
+                  <p>{{ phaseLabel(step) }} · {{ step.description }}</p>
+                </div>
+                <select
+                  class="native-select step-status"
+                  [value]="step.status"
+                  [disabled]="updating().has(step.id)"
+                  [attr.aria-label]="'Statut de l’étape : ' + step.title"
+                  [attr.aria-busy]="updating().has(step.id)"
+                  (change)="changeStatus(step, $event)"
+                >
+                  @for (status of statuses; track status) {
+                    <option [value]="status">{{ statusLabels[status] }}</option>
+                  }
+                </select>
+                @if (stepErrors()[step.id]; as message) {
+                  <p class="step-error" role="alert">
+                    {{ message }} Le statut précédent a été conservé.
+                  </p>
+                }
+              </div>
+            } @empty {
+              <p class="muted empty-domain">Aucune étape pour ce domaine.</p>
+            }
+          </section>
+        }
+      }
+    </div>
+
+    <aside class="roadmap-aside">
+      @if (selected(); as step) {
+        <section class="step-detail" aria-labelledby="step-detail-title">
+          <div class="step-detail-top">
+            <span class="node-domain" [attr.data-domain]="step.domain">{{
+              domainLabels[step.domain]
+            }}</span>
+            <span class="muted">{{ phaseLabel(step) }}</span>
+            <button
+              type="button"
+              class="icon-button"
+              aria-label="Fermer le détail de l’étape"
+              (click)="select(null)"
+            >
+              <app-icon name="close" [size]="16" />
+            </button>
+          </div>
+          <h2 id="step-detail-title">{{ step.title }}</h2>
+          @if (step.description) {
+            <p class="step-detail-description">{{ step.description }}</p>
+          }
+          <label class="step-detail-status">
+            <span>Statut</span>
+            <select
+              class="native-select"
+              [value]="step.status"
+              [disabled]="updating().has(step.id)"
+              (change)="changeStatus(step, $event)"
+            >
+              @for (status of statuses; track status) {
+                <option [value]="status">{{ statusLabels[status] }}</option>
+              }
+            </select>
+          </label>
+          @if (stepErrors()[step.id]; as message) {
+            <p class="step-error" role="alert">{{ message }} Le statut précédent a été conservé.</p>
+          }
+          @if (step.details.length) {
+            <h3>À faire</h3>
+            <ul class="step-checklist">
+              @for (line of step.details; track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          }
+          <dl class="step-facts">
+            @if (step.authority) {
+              <div>
+                <dt>Où</dt>
+                <dd>{{ step.authority }}</dd>
+              </div>
+            }
+            @if (step.estimatedDays) {
+              <div>
+                <dt>Délai indicatif</dt>
+                <dd>≈ {{ step.estimatedDays }} jour{{ step.estimatedDays > 1 ? 's' : '' }}</dd>
+              </div>
+            }
+            @if (step.refId) {
+              <div>
+                <dt>Démarche liée</dt>
+                <dd>Se termine quand la démarche est terminée dans l’onglet Juridique.</dd>
+              </div>
+            }
+          </dl>
+          @if (step.prerequisites.length) {
+            <h3>Avant cette étape</h3>
+            <ul class="step-prerequisites">
+              @for (code of step.prerequisites; track code) {
+                @if (stepByCode(code); as before) {
+                  <li>
+                    <button type="button" class="link-button" (click)="selectByCode(code)">
+                      {{ before.title }}</button><span class="muted">
+                      · {{ statusLabels[before.status] }}</span
+                    >
+                  </li>
+                }
+              }
+            </ul>
+          }
+          @if (step.toVerify) {
+            <p class="inline-notice warning">
+              <app-icon name="warning" />Information indicative : confirmez les montants, délais et
+              pièces auprès de l’administration avant toute démarche.
+            </p>
+          }
+          @if (step.infoUrl) {
+            <a class="external-link" [href]="step.infoUrl" target="_blank" rel="noopener noreferrer"
+              >Voir la démarche officielle<span class="sr-only"> (nouvel onglet)</span></a
+            >
+          }
+        </section>
+      } @else {
+        <section class="next-steps" aria-labelledby="next-title">
+          <h2 id="next-title">Prochaines étapes</h2>
+          @for (step of nextSteps(); track step.id) {
+            <button type="button" class="next-step" (click)="select(step)">
+              <span class="node-domain" [attr.data-domain]="step.domain">{{
+                domainLabels[step.domain]
+              }}</span>
+              <span>{{ step.title }}</span>
+            </button>
+          } @empty {
+            <p class="muted">Toutes les étapes sont terminées. Bravo !</p>
+          }
+          <p class="muted next-hint">Sélectionnez une étape pour voir le détail.</p>
+        </section>
+      }
+
+      <section class="finance-summary" aria-labelledby="finance-title">
+        <h2 id="finance-title">Bilan financier</h2>
+        @if (dashboardLoading()) {
+          <p class="muted finance-loading">Chargement du bilan…</p>
+        } @else if (dashboard()?.financeAvailable && dashboard()?.finance; as summary) {
+          <dl>
+            <div class="finance-row">
+              <dt>Revenus</dt>
+              <dd>{{ summary.totalIncome | money }}</dd>
+            </div>
+            <div class="finance-row">
+              <dt>Dépenses</dt>
+              <dd>{{ summary.totalExpense | money }}</dd>
+            </div>
+            <div class="finance-row balance">
+              <dt>Solde</dt>
+              <dd>{{ summary.balance | money }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <div class="finance-unavailable">
+            <app-icon name="warning" [size]="22" /><strong
+              >Le bilan est indisponible pour le moment.</strong
+            >
+            <p>
+              @if (dashboardError()) {
+                {{ dashboardError() }}
+              } @else {
+                Vos données financières apparaîtront ici lorsqu’elles seront disponibles.
+              }
+            </p>
+          </div>
+        }
+      </section>
+    </aside>
+  </div>
+}
