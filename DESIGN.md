@@ -139,7 +139,7 @@ Public Sans auto-hébergée porte une hiérarchie compacte. Les actions gardent 
 - Conteneurs bordés et plats ; ombre réservée à la notification flottante.
 - Navigation persistante sur ordinateur, panneau modal sur mobile.
 
-Sources : `Frontend/src/styles.css`, composants sous `Frontend/src/app/`, `PRODUCT.md` et contrat `.impeccable/surfaces/frontend-src-app.md`. Captures examinées : `Documentation/Plan-equipe/preuves/frontend/feuille-de-route-1440.png` et `projets-390.png`. Les captures illustrent une démonstration ; leurs données ne constituent pas des contenus ou statistiques à reproduire. Le thème clair est la référence documentée : des variables `.dark` existent dans le CSS, mais aucune commande de thème ni capture sombre n'a été vérifiée ici.
+Sources : `Frontend/src/styles.css`, composants sous `Frontend/src/app/`, `PRODUCT.md`. Le thème clair est la référence documentée : des variables `.dark` existent dans le CSS, mais aucune commande de thème ni capture sombre n'a été vérifiée ici.
 
 ## Colors
 

@@ -31,7 +31,7 @@ Compte importé : `entrepreneur.test@entrepreneurtn.tn` / `Entre#2026`. L'inscri
 | `/profil` | Identité, rôles et édition du profil PostgreSQL |
 | `/projets/:projectId/{juridique,finance,marketing,fournisseurs}` | Squelettes sans appel API |
 
-Le shell fournit compte, déconnexion, navigation clavier et menu mobile. Les écrans traitent chargement par squelettes, vide, erreur avec reprise et réussite. [Captures réelles à 1440 et 390 px](../Documentation/Plan-equipe/preuves/frontend/).
+Le shell fournit compte, déconnexion, navigation clavier et menu mobile. Les écrans traitent chargement par squelettes, vide, erreur avec reprise et réussite.
 
 ## Authentification
 

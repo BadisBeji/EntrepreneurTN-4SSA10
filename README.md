@@ -127,8 +127,6 @@ La suppression des volumes (`down -v`) efface les données : elle n'est pas néc
 - JWT refusé dans Docker : l'émetteur reste `http://localhost:8180/realms/entrepreneurtn` ; les conteneurs lisent les clés à `http://keycloak:8080/realms/entrepreneurtn/protocol/openid-connect/certs`. Conserver **les deux** variables `ISSUER_URI` et `JWK_SET_URI` du compose. Ne pas remplacer l'émetteur par l'adresse interne. Voir [Spring Security](https://docs.spring.io/spring-security/reference/6.5/reactive/oauth2/resource-server/jwt.html) et [Keycloak hostname](https://www.keycloak.org/server/hostname).
 - Après un down/up, se reconnecter : les anciennes sessions et les comptes ajoutés à la main dans Keycloak ont disparu, même si leurs données applicatives persistent.
 
-Validation réelle du socle Docker : [compte rendu de l'étape 2 et captures](Documentation/Plan-equipe/RESULTAT_ETAPE_2.md).
-
 ### Développer et vérifier le frontend
 
 Avec Node compatible (`^22.22.3`, `^24.15.0` ou `>=26`) :
@@ -148,7 +146,7 @@ Le serveur de développement utilise aussi le port 4200 : arrêter le conteneur 
 ### Documents de référence
 
 - [Plan et répartition de l'équipe](Documentation/Plan-equipe/README.md).
-- [Résultat des étapes 3 à 6 et preuves](Documentation/Plan-equipe/RESULTAT_ETAPES_3_A_6.md).
+- [Dossier technique](Documentation/Dossier_technique_EntrepreneurTN.docx).
 - [Choix des trois moteurs de bases](Documentation/Justification_bases_de_donnees.md).
 - [Documentation actuelle, dossier technique et présentation](Documentation/README.md).
 - [Règles de développement](AGENTS.md), [contexte produit](PRODUCT.md), [système visuel](DESIGN.md).

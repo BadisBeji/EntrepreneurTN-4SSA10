@@ -2,7 +2,7 @@
 
 Document de référence pour toute l'équipe (et pour les agents IA). Lire aussi `AGENTS.md` à la racine.
 
-**Avancement au 21 décembre 2026 :** le périmètre de Badis est livré localement et vérifié : [profil](RESULTAT_ETAPE_1.md), [Docker](RESULTAT_ETAPE_2.md), [frontend, squelettes et documentation](RESULTAT_ETAPES_3_A_6.md). Les listes ci-dessous restent le plan de répartition ; les quatre collègues doivent encore intégrer leurs services et leurs onglets. Aucun commit, push ou merge n'a été effectué pendant cette exécution.
+**Avancement au 21 décembre 2026 :** le socle commun (profil user-service, Docker, frontend et squelettes des onglets) est livré sur la branche `frontend`. Les listes ci-dessous restent le plan de répartition ; chaque collègue intègre son service et son onglet.
 
 ## 1. Ce que le prof demande (schéma du tableau)
 - **Docker partout** : un `Dockerfile` par service et un `docker-compose.yml` qui lance toute la pile (Eureka, bases, Keycloak, RabbitMQ, services, Gateway, front).
@@ -22,7 +22,7 @@ Document de référence pour toute l'équipe (et pour les agents IA). Lire aussi
 | Ilyes | marketing-service | MySQL | Dockerfile, écrans « Marketing » |
 | Khaled | supplier-service | **MongoDB** | code du service sur MongoDB, Dockerfile, écrans « Fournisseurs » |
 
-Chacun lit son plan : `01_legal_Yakine.md`, `02_finance_Mohammed.md`, `03_marketing_Ilyes.md`, `04_supplier_Khaled.md`. Le plan d'exécution de Badis est `PLAN_CODEX_BADIS.md`.
+Chacun lit son plan : `01_legal_Yakine.md`, `02_finance_Mohammed.md`, `03_marketing_Ilyes.md`, `04_supplier_Khaled.md`.
 
 **Règle** : on ne modifie pas le dossier `Backend/<service>` d'un autre membre. Les changements transverses (Gateway, compose, front commun) passent par Badis.
 

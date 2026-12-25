@@ -8,7 +8,7 @@ web
 
 ## Stack
 
-Angular standalone et signals, Tailwind 4, Spartan UI, Spring Boot 3.5, Java 17, API Gateway, Eureka, Keycloak, RabbitMQ, Docker Compose. Choix imposés par Documentation/Plan-equipe/PLAN_CODEX_BADIS.md. L'utilisateur délègue l'exécution complète des quatre blocs restants le 21 décembre 2026.
+Angular standalone et signals, Tailwind 4, Spartan UI, Spring Boot 3.5, Java 17, API Gateway, Eureka, Keycloak, RabbitMQ, Docker Compose. Choix de l'équipe, alignés sur le cours.
 
 ## Users
 

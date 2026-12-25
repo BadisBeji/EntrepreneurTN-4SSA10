@@ -75,4 +75,4 @@ Variables utiles : `KEYCLOAK_URL` (défaut `http://localhost:8180`), `KEYCLOAK_A
 `UserProfileApiTest` vérifie le profil absent, la création persistée, les mises à jour répétées, l'effacement, les bornes de validation, les 401 et l'isolation entre deux utilisateurs (identifiants falsifiés dans le corps, les paramètres et les chemins). Les tests existants des comptes et de `/me` restent applicables.
 
 ## État
-Le service initial a été vérifié via la Gateway contre le Keycloak du `docker-compose` (inscription, connexion, refresh, `/me`, droits ADMIN). Pour l'ajout du profil PostgreSQL, voir les [résultats de validation de l'étape 1](../../Documentation/Plan-equipe/RESULTAT_ETAPE_1.md).
+Le service initial a été vérifié via la Gateway contre le Keycloak du `docker-compose` (inscription, connexion, refresh, `/me`, droits ADMIN). Le profil PostgreSQL (`GET`/`PUT /api/users/me/profile`) est couvert par `UserProfileApiTest` et vérifié avec la pile Docker.
