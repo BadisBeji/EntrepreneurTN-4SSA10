@@ -137,11 +137,10 @@ npm ci
 npm start
 # Dans un autre terminal, depuis Frontend :
 npm run lint
-npm test
 npm run build
 ```
 
-Le serveur de développement utilise aussi le port 4200 : arrêter le conteneur frontend avant `npm start`. Pour les quatre parcours navigateur réels, lancer le profil `apps`, puis `npx playwright install chromium` et `npm run test:e2e`. Les tests créent et nettoient leurs propres données. Détails de l'authentification, routes et intégration des collègues : [README frontend](Frontend/README.md).
+Le serveur de développement utilise aussi le port 4200 : arrêter le conteneur frontend avant `npm start`. Les parcours se vérifient à la main dans le navigateur, avec le profil `apps` lancé. Détails de l'authentification, routes et intégration des collègues : [README frontend](Frontend/README.md).
 
 ### Documents de référence
 

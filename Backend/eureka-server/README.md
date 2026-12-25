@@ -4,4 +4,4 @@ Annuaire des services (Eureka, port **8761**) : chaque microservice s'y enregist
 
 Lancer : `mvn spring-boot:run`, puis http://localhost:8761.
 
-État : fonctionne (`mvn test`).
+État : fonctionne (tableau de bord sur http://localhost:8761).

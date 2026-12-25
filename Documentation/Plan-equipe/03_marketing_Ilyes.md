@@ -22,6 +22,6 @@ Dossier : `Frontend/src/app/features/marketing/` (squelette fourni).
 4. Gérer : 404 (projet introuvable), 409, 503 (« roadmap indisponible » : message clair, bouton réessayer), liste vide, chargement.
 
 ## 5. Tests et fin
-- `mvn test` vert ; tests du service d'API du front.
+- Tests à la main via Swagger et Postman (pas de tests automatiques exigés).
 - Démonstration : ajouter un concurrent et une observation, lancer une campagne, voir la feuille de route avancer.
 - Pour l'oral : sync (appel à roadmap, OpenFeign), async (`CampaignLaunched`, avec la table des événements en attente pour ne rien perdre), pourquoi MySQL.

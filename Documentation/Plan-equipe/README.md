@@ -75,7 +75,7 @@ Angular + Tailwind + Spartan UI (équivalent de shadcn pour Angular). Les écran
 
 ## 6. Règles communes
 - Branches `feature/<service>-<sujet>`, une Pull Request par fonctionnalité, relue par un autre membre.
-- `mvn test` doit rester vert sans infrastructure. Jamais de mot de passe de production dans le dépôt.
+- Tests à la main via Swagger et Postman, comme dans le cours. Jamais de mot de passe de production dans le dépôt.
 - Mettre à jour l'`openapi.yaml` de votre service quand une route change.
 - Chaque écran gère : chargement, liste vide, erreur (message utile), et le cas « token expiré » (géré par la coquille).
 

@@ -48,7 +48,7 @@ Le secteur est **libre** (le front propose des suggestions) et l'activité se d�
 ## Lancer
 Voir le `README.md` à la racine. En conteneurs : `docker compose --profile apps up -d --build --wait`.
 
-`mvn test` (23 tests : API et planificateur) passe sans MySQL, Eureka, Keycloak ni RabbitMQ.
+Tests : à la main via Swagger (http://localhost:8888/swagger-ui.html) et Postman, comme dans le cours.
 
 ## État
-Testé automatiquement et de bout en bout via la Gateway avec Keycloak, MySQL, Eureka et RabbitMQ : création (café en SARL, graphiste auto-entrepreneur, startup de livraison), refus d'un statut incompatible, modification, recalcul qui garde les statuts, suppression et publication de `ProjectDeleted`.
+Testé de bout en bout via la Gateway avec Keycloak, MySQL, Eureka et RabbitMQ : création (café en SARL, graphiste auto-entrepreneur, startup de livraison), refus d'un statut incompatible, modification, recalcul qui garde les statuts, suppression et publication de `ProjectDeleted`.

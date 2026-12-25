@@ -70,9 +70,7 @@ Variables utiles : `KEYCLOAK_URL` (défaut `http://localhost:8180`), `KEYCLOAK_A
 8. Vérifier la ligne depuis la racine : `docker compose exec postgres psql -U app -d user_db -c "SELECT * FROM user_profiles;"`. Un second PUT remplace le profil, sans ajouter de ligne.
 
 ## Tests
-`mvn test` passe sans PostgreSQL, Keycloak, Eureka ni RabbitMQ : H2 en mémoire en mode PostgreSQL exécute la vraie migration Flyway et Hibernate valide le schéma. L'API est testée avec un Keycloak simulé, et la vraie conversation HTTP avec Keycloak (URL, formulaire, en-têtes, JSON) contre un serveur simulé.
-
-`UserProfileApiTest` vérifie le profil absent, la création persistée, les mises à jour répétées, l'effacement, les bornes de validation, les 401 et l'isolation entre deux utilisateurs (identifiants falsifiés dans le corps, les paramètres et les chemins). Les tests existants des comptes et de `/me` restent applicables.
+À la main via Swagger et Postman (voir la démonstration ci-dessus), comme dans le cours.
 
 ## État
 Le service initial a été vérifié via la Gateway contre le Keycloak du `docker-compose` (inscription, connexion, refresh, `/me`, droits ADMIN). Le profil PostgreSQL (`GET`/`PUT /api/users/me/profile`) est couvert par `UserProfileApiTest` et vérifié avec la pile Docker.

@@ -13,9 +13,7 @@
     "module": "preserve",
     "strict": true,
     "paths": {
-      "@ui/*": [
-        "./src/app/ui/*"
-      ]
+      "@ui/*": ["./src/app/ui/*"]
     }
   },
   "angularCompilerOptions": {
@@ -28,9 +26,6 @@
   "references": [
     {
       "path": "./tsconfig.app.json"
-    },
-    {
-      "path": "./tsconfig.spec.json"
     }
   ]
 }

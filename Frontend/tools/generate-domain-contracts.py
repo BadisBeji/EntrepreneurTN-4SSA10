@@ -131,7 +131,7 @@ Les écrans attendus et règles métier sont dans le plan lié plus haut. Chaque
 
 La [liste des projets](../projects/projects.page.ts) et son [template](../projects/projects.page.html) montrent chargement, recherche, état vide et erreur. Le [formulaire de création](../projects/create-project.page.ts) et son [template](../projects/create-project.page.html) montrent Reactive Forms, validation, état d'envoi, gestion d'erreur et notification. Utiliser les composants partagés et `@ui/button`, `@ui/input`, `@ui/label`.
 
-Après toute modification : `npm run lint`, `npm test`, `npm run build`. Ajouter des tests d'API et de formulaire. Les sources backend des autres membres restent hors de ce dossier.
+Après toute modification : `npm run lint` et `npm run build`, puis vérifier l'écran à la main. Les sources backend des autres membres restent hors de ce dossier.
 
 Régénération des types et squelettes : `python tools/generate-domain-contracts.py` depuis Frontend, avec PyYAML installé. Attention : cette commande remplace les squelettes ; ne plus l'utiliser après leur implémentation sans préserver vos changements.
 '''

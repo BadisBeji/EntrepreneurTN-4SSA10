@@ -22,9 +22,8 @@ MongoDB autonome n'a pas de transaction sur plusieurs documents. Il faut quand m
 2. Écrire dans **le même document** un champ `eventPending` (id de l'événement, date). Un petit planificateur publie ensuite sur RabbitMQ, attend la confirmation du broker, puis efface le champ. Comme pour marketing (table des événements en attente), mais sans transaction.
 3. Un RabbitMQ en panne ne fait pas échouer la requête : l'événement partira au retour.
 
-## 4. Tests (`mvn test` sans infrastructure)
-Pas de MongoDB démarré dans `mvn test` : repository simulé (Mockito) pour la logique et le contrôleur avec JWT simulé. Un test d'intégration contre une vraie base peut exister s'il est marqué à part (`@Tag("integration")`, nécessite Docker) et exclu du `mvn test` par défaut.
-Cas à couvrir : création (201), validation (400), sans token (401), projet inconnu (404), roadmap en panne (503), transitions interdites (409), une seule publication d'événement.
+## 4. Tests
+À la main via Swagger et Postman, comme dans le cours (pas de tests automatiques exigés). Cas à vérifier : création (201), validation (400), sans token (401), projet inconnu (404), roadmap en panne (503), transitions interdites (409), une seule publication d'événement.
 
 ## 5. Dockerfile
 Copie `Backend/service-template/Dockerfile` et `.dockerignore` (port `8086`). Le bloc `supplier-service` (profil `supplier`) et le conteneur `mongo` (base `supplier_db`) sont **déjà préparés** dans `docker-compose.yml` : ils démarrent dès que ton `Dockerfile` existe. Critère : le service est UP dans Eureka et confirme une commande qui crée une dépense chez finance.

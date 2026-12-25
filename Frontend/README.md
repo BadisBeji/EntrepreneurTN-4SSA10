@@ -62,21 +62,11 @@ Le [système visuel](../DESIGN.md) et le [contexte produit](../PRODUCT.md) décr
 
 ```powershell
 npm run lint
-npm test
 npm run build
 npm run format:check
 ```
 
-41 tests unitaires : authentification, refresh partagé, courses de session, gardes, intercepteurs, API, formulaires et retour arrière d'une étape. Sortie de production : `dist/entrepreneurtn/browser/`.
-
-Avec le profil `apps` sain :
-
-```powershell
-npx playwright install chromium
-npm run test:e2e
-```
-
-Quatre scénarios réels : inscription → connexion → projet → feuille de route → profil → rechargement → déconnexion ; refresh expiré ; service indisponible ; deux 401 partageant un refresh Keycloak. Ils contrôlent aussi débordements, erreurs navigateur et origine des appels API, produisent les captures et nettoient uniquement leurs propres données. Docker et les identifiants de développement sont nécessaires au nettoyage. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` permet d'utiliser un navigateur local existant.
+Sortie de production : `dist/entrepreneurtn/browser/`. Les écrans se vérifient à la main dans le navigateur, avec le profil `apps` lancé (comme dans le cours, pas de tests automatiques).
 
 ## Dépendances
 

@@ -46,7 +46,6 @@ Les conteneurs attendent leurs dépendances saines. Les services utilisent les n
 
 `down` conserve les volumes des bases. Keycloak est éphémère après recréation du conteneur ; les comptes importés reviennent. Avant de revenir à IntelliJ, arrêter les applications du profil `apps` pour libérer leurs ports.
 
-`mvn test` doit passer **sans** MySQL, Eureka, Keycloak ni RabbitMQ (H2, JWT simulé). Ne jamais le faire dépendre d'un composant démarré.
 
 ## 3. Créer ton service
 1. Branche : `git checkout -b feature/<service>-<sujet>` depuis `main` (ex. `feature/legal-service-init`).
@@ -98,11 +97,10 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 - Chaque service garde sa propre copie de `DomainEvent` (le convertisseur JSON se base sur le type du `@RabbitListener`, pas sur la classe de l'émetteur).
 - RabbitMQ doit tourner pour la messagerie : `MESSAGING_ENABLED=true` (défaut `false` dans le modèle ; `true` dans roadmap-service).
 
-## 6. Tests attendus
-- `mvn test` vert, sans infrastructure : H2 en mémoire, `@MockitoBean` sur les clients Feign, `jwt()` de `spring-security-test` pour le token.
-- Au minimum : création (201), validation (400), absence de token (401), ressource inconnue (404), et une règle métier propre à ton service.
-- **Piège** : `src/test/resources/application.properties` **remplace** celui de `main` pendant les tests : il doit contenir `spring.application.name` et tout ce que ton code lit.
-- Parcours manuel à faire avant ta PR : token Keycloak → Swagger (`Authorize`) → requête via la Gateway → événement visible dans la console RabbitMQ (http://localhost:15672).
+## 6. Tester son service
+Comme dans le cours, les tests se font **à la main** avec Swagger UI et Postman ; aucun test automatique (JUnit, Vitest, Playwright) n'est exigé ni ajouté au socle. Les tests déjà présents dans un service restent à la charge de son responsable.
+- Parcours à faire avant ta PR : token (`POST /api/auth/login`) → Swagger (`Authorize`) → requête via la Gateway → événement visible dans la console RabbitMQ (http://localhost:15672).
+- Vérifier au minimum : création (201), validation (400), absence de token (401), ressource inconnue (404), et une règle métier propre à ton service.
 
 ## 7. Git
 - `main` = stable (le socle y est). `develop` n'est pas utilisé tant qu'il n'y a pas besoin.
@@ -128,6 +126,6 @@ Angular 22 standalone, signals et syntaxe `@if/@for`, Tailwind 4 et composants H
 - Access token en mémoire, refresh token dans `sessionStorage`, refresh partagé et un seul rejeu après 401. Utiliser la coquille existante, sans deuxième authentification.
 - Chaque écran traite chargement, vide, erreur avec reprise et réussite. Préserver la saisie après erreur. Les changements optimistes doivent revenir à l'état précédent si l'API refuse.
 - Navigation clavier, focus visible, champs nommés, messages accessibles, contrastes AA et mouvement réduit obligatoires. Textes en français et données réelles.
-- Vérifications : `npm run lint`, `npm test`, `npm run build`. Avec la pile Docker : `npm run test:e2e` (installer Chromium avec Playwright au besoin). Les tests de démonstration nettoient uniquement leurs propres données.
+- Vérifications : `npm run lint` et `npm run build`, puis un parcours à la main dans le navigateur avec la pile Docker.
 
 Les services API des quatre domaines des collègues contiennent des TODO explicites et des types issus de leurs contrats. Suivre le README du dossier. Ne pas relancer leur générateur de squelettes après implémentation sans préserver les changements du membre.

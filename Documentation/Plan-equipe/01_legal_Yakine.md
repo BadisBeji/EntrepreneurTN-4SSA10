@@ -20,9 +20,9 @@ Dossier : `Frontend/src/app/features/legal/` (le squelette est fourni : routes, 
 5. Bonus ADMIN : formulaire d'ajout d'une démarche (`POST /api/procedures`), visible seulement avec le rôle ADMIN.
 
 ## 4. Un point à régler dans ton service
-`POST /api/trackings` ne vérifie pas que le projet appartient à l'utilisateur. Quelqu'un peut suivre une démarche pour le projet d'un autre, puis la terminer, ce qui ferait avancer les étapes de ce projet dans roadmap. Solution : appeler `roadmap-service` (`GET /api/projects/{id}`, OpenFeign, JWT propagé) avant de créer le suivi, comme le fait marketing, et répondre 404 si le projet n'est pas accessible. Ajoute le test correspondant.
+`POST /api/trackings` ne vérifie pas que le projet appartient à l'utilisateur. Quelqu'un peut suivre une démarche pour le projet d'un autre, puis la terminer, ce qui ferait avancer les étapes de ce projet dans roadmap. Solution : appeler `roadmap-service` (`GET /api/projects/{id}`, OpenFeign, JWT propagé) avant de créer le suivi, comme le fait marketing, et répondre 404 si le projet n'est pas accessible.
 
 ## 5. Tests et fin
-- `mvn test` vert sans infrastructure ; un test par écran critique du front (au minimum le service d'API).
+- Tests à la main via Swagger et Postman (pas de tests automatiques exigés).
 - Démonstration : créer un projet, suivre une démarche, la terminer, voir la progression monter dans la feuille de route.
 - Pour l'oral : sync (roadmap appelle ton catalogue), async (tu publies `ProcedureCompleted`), base MySQL et pourquoi.
