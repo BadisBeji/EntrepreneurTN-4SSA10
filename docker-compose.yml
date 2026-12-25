@@ -1,22 +1,258 @@
-# Infrastructure de developpement (une seule machine). MySQL reste sur XAMPP (phpMyAdmin).
-# Demarrer : docker compose up -d      Arreter : docker compose down
-# Mots de passe ci-dessous : developpement local uniquement.
+# Developpement local uniquement ; voir README.md pour les modes de lancement.
+# Sans profil : infrastructure (Keycloak, RabbitMQ, MySQL, PostgreSQL).
+# --profile apps : + Eureka, API Gateway, user-service, roadmap-service.
+# --profile legal / finance / marketing / supplier : le service du collegue (des que son Dockerfile existe).
+# Le frontend ne tourne PAS dans Docker : npm start dans Frontend/ (voir Frontend/README.md).
+
+x-java-app: &java-app
+  restart: unless-stopped
+
+x-java-health: &java-health
+  interval: 10s
+  timeout: 5s
+  retries: 12
+  start_period: 60s
+
+x-service-env: &service-env
+  EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+  SPRING_RABBITMQ_HOST: rabbitmq
+  MESSAGING_ENABLED: "true"
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8180/realms/entrepreneurtn
+  SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/entrepreneurtn/protocol/openid-connect/certs
+
+x-sql-env: &sql-env
+  SPRING_DATASOURCE_USERNAME: app
+  SPRING_DATASOURCE_PASSWORD: app
+
+x-service-deps: &service-deps
+  eureka-server:
+    condition: service_healthy
+  keycloak:
+    condition: service_healthy
+  rabbitmq:
+    condition: service_healthy
+
 services:
+  # ------------------------------------------------------------------ infrastructure
   keycloak:
     image: quay.io/keycloak/keycloak:26.4
     container_name: entrepreneurtn-keycloak
     command: start-dev --import-realm
+    restart: unless-stopped
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8180
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
     ports:
       - "8180:8080"
     volumes:
       - ./Backend/keycloak/realm-entrepreneurtn.json:/opt/keycloak/data/import/realm-entrepreneurtn.json:ro
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "{ printf 'HEAD /health/ready HTTP/1.0\r\n\r\n' >&0; grep 'HTTP/1.0 200'; } 0<>/dev/tcp/127.0.0.1/9000"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 60s
 
   rabbitmq:
     image: rabbitmq:4-management
     container_name: entrepreneurtn-rabbitmq
+    restart: unless-stopped
     ports:
       - "5672:5672"
       - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+  # Un serveur par moteur ; une base par service dans chaque serveur (voir docker/*-init).
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+    ports: ["3307:3306"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./docker/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u app -papp --silent && mysql -h 127.0.0.1 -u app -papp -e 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: user_db
+    ports: ["5433:5432"]
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U app -d user_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # Demarre seulement avec --profile supplier.
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    profiles: [supplier]
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: app
+      MONGO_INITDB_ROOT_PASSWORD: app
+      MONGO_INITDB_DATABASE: supplier_db
+    ports: ["27017:27017"]
+    volumes: ["mongo-data:/data/db", "mongo-config:/data/configdb"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--host", "127.0.0.1", "--username", "app", "--password", "app", "--authenticationDatabase", "admin", "--eval", "if (!db.adminCommand('ping').ok) quit(1)"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 30s
+
+  # ------------------------------------------------------------------ socle (profil apps)
+  eureka-server:
+    <<: *java-app
+    build: ./Backend/eureka-server
+    profiles: [apps]
+    ports: ["8761:8761"]
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8761"]
+
+  api-gateway:
+    <<: *java-app
+    build: ./Backend/api-gateway
+    profiles: [apps]
+    ports: ["8888:8888"]
+    environment:
+      <<: *service-env
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_CLOUD_GATEWAY: INFO
+      LOGGING_LEVEL_REACTOR_NETTY_HTTP_CLIENT: INFO
+    depends_on:
+      <<: *service-deps
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8888"]
+
+  user-service:
+    <<: *java-app
+    build: ./Backend/user-service
+    profiles: [apps]
+    ports: ["8087:8087"]
+    environment:
+      <<: [*service-env, *sql-env]
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/user_db
+      KEYCLOAK_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_USER: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    depends_on:
+      <<: *service-deps
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8087"]
+
+  roadmap-service:
+    <<: *java-app
+    build: ./Backend/roadmap-service
+    profiles: [apps]
+    ports: ["8082:8082"]
+    environment:
+      <<: [*service-env, *sql-env]
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/roadmap_db
+    depends_on:
+      <<: *service-deps
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082"]
+
+  # ------------------------------------------------------------------ services des collegues
+  # Activer avec --profile apps --profile <domaine>, une fois le Dockerfile du collegue ajoute.
+  legal-service:
+    <<: *java-app
+    build: ./Backend/legal-service
+    profiles: [legal]
+    ports: ["8083:8083"]
+    environment:
+      <<: [*service-env, *sql-env]
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/legal_db
+    depends_on:
+      <<: *service-deps
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8083"]
+
+  finance-service:
+    <<: *java-app
+    build: ./Backend/finance-service
+    profiles: [finance]
+    ports: ["8084:8084"]
+    environment:
+      <<: [*service-env, *sql-env]
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/finance_db
+    depends_on:
+      <<: *service-deps
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8084"]
+
+  marketing-service:
+    <<: *java-app
+    build: ./Backend/marketing-service
+    profiles: [marketing]
+    ports: ["8085:8085"]
+    environment:
+      <<: [*service-env, *sql-env]
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/marketing_db
+    depends_on:
+      <<: *service-deps
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8085"]
+
+  supplier-service:
+    <<: *java-app
+    build: ./Backend/supplier-service
+    profiles: [supplier]
+    ports: ["8086:8086"]
+    environment:
+      <<: *service-env
+      SPRING_DATA_MONGODB_URI: mongodb://app:app@mongo:27017/supplier_db?authSource=admin
+    depends_on:
+      <<: *service-deps
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8086"]
+
+volumes:
+  mysql-data:
+  postgres-data:
+  mongo-data:
+  mongo-config:
