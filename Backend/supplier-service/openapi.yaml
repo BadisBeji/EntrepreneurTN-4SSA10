@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: supplier-service
-  version: 0.1.0
+  version: 0.2.0
   description: "Fournisseurs et commandes d'achat (B2B). Publie l'événement OrderConfirmed. Montants DECIMAL(12,3) en dinars tunisiens."
 servers:
   - url: "http://localhost:8086"
@@ -39,6 +39,18 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "404":
+          description: Projet introuvable
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/suppliers/{id}:
     get:
       summary: Consulter un fournisseur
@@ -49,8 +61,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
-            format: int64
+            type: string
       responses:
         "200":
           description: Fournisseur
@@ -138,6 +149,44 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
+        "503":
+          description: roadmap-service indisponible
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+    get:
+      summary: "Commandes d'un projet, de la plus récente à la plus ancienne"
+      tags:
+        - orders
+      parameters:
+        - name: projectId
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Liste des commandes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderResponse"
+        "400":
+          description: Requête invalide
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+        "401":
+          description: Non authentifié (JWT absent ou invalide)
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
   /api/purchase-orders/{id}:
     get:
       summary: Consulter une commande
@@ -148,8 +197,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
-            format: int64
+            type: string
       responses:
         "200":
           description: Commande
@@ -179,8 +227,7 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
-            format: int64
+            type: string
       requestBody:
         required: true
         content:
@@ -262,8 +309,7 @@ components:
       type: object
       properties:
         id:
-          type: integer
-          format: int64
+          type: string
         projectId:
           type: integer
           format: int64
@@ -279,6 +325,10 @@ components:
           type: string
     OrderLineDto:
       type: object
+      required:
+        - description
+        - quantity
+        - unitPrice
       properties:
         description:
           type: string
@@ -298,8 +348,7 @@ components:
           type: integer
           format: int64
         supplierId:
-          type: integer
-          format: int64
+          type: string
         orderDate:
           type: string
           format: date
@@ -311,14 +360,12 @@ components:
       type: object
       properties:
         id:
-          type: integer
-          format: int64
+          type: string
         projectId:
           type: integer
           format: int64
         supplierId:
-          type: integer
-          format: int64
+          type: string
         orderNumber:
           type: string
         orderDate:
