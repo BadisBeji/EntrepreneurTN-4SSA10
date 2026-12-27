@@ -29,7 +29,7 @@ Compte importé : `entrepreneur.test@entrepreneurtn.tn` / `Entre#2026`. L'inscri
 | `/projets/nouveau` | Création INDIVIDUEL, SOCIETE ou STARTUP |
 | `/projets/:projectId/feuille-de-route` | Étapes par domaine, statut optimiste et restauration après erreur, bilan dégradé si finance indisponible |
 | `/profil` | Identité, rôles et édition du profil PostgreSQL |
-| `/projets/:projectId/{juridique,finance,marketing,fournisseurs}` | Squelettes sans appel API |
+| `/projets/:projectId/{juridique,finance,marketing,fournisseurs,funding}` | Squelettes sans appel API |
 
 Le shell fournit compte, déconnexion, navigation clavier et menu mobile. Les écrans traitent chargement par squelettes, vide, erreur avec reprise et réussite.
 
@@ -49,12 +49,12 @@ src/app/layout/        shell, navigation, barre supérieure
 src/app/shared/        états, icônes, notifications, présentation
 src/app/ui/            composants Helm copiés et adaptés
 src/app/features/      auth, home, projects, profile
-                      legal, finance, marketing, suppliers
+                      legal, finance, marketing, suppliers, funding
 ```
 
-Les types de Badis suivent les contrats user et roadmap. Les collègues disposent de routes, types, méthodes API TODO et README : 5 opérations legal, 9 finance, 7 marketing et 6 supplier. Pour brancher un domaine, suivre son README, implémenter les méthodes et écrans, puis activer l'onglet du shell projet.
+Les types de Badis suivent les contrats user et roadmap. Les collègues disposent de routes, types, méthodes API TODO et README : 5 opérations legal, 9 finance, 7 marketing, 6 supplier et 8 funding. Pour brancher un domaine, suivre son README, implémenter les méthodes et écrans, puis activer l'onglet du shell projet.
 
-`tools/generate-domain-contracts.py` a préparé ces 27 opérations depuis leurs OpenAPI, sans modifier leurs services. Python et PyYAML sont nécessaires uniquement pour cette génération. Ne pas relancer le générateur sur un domaine déjà implémenté : il réécrit ses squelettes.
+`tools/generate-domain-contracts.py` a préparé ces 35 opérations depuis leurs OpenAPI, sans modifier leurs services. Python et PyYAML sont nécessaires uniquement pour cette génération. Ne pas relancer le générateur sur un domaine déjà implémenté : il réécrit ses squelettes.
 
 Le [système visuel](../DESIGN.md) et le [contexte produit](../PRODUCT.md) décrivent les règles communes. Les tokens sombres sont préparés ; aucun sélecteur de thème n'est livré ni testé.
 

@@ -12,6 +12,7 @@ Plateforme web qui accompagne les **entrepreneurs et petites agences tunisiennes
 | Mohammed Saadallah | finance-service |
 | Ilyes Anene | marketing-service |
 | Khaled Khalil | supplier-service |
+| Abdelkader | funding-service |
 
 Socle commun (Gateway, Eureka, Keycloak, modèle de service) : mis en place par Badis Beji sur `main`.
 
@@ -32,9 +33,10 @@ Le **user-service** commun s'appuie sur Keycloak pour les comptes, les rôles et
 | finance-service | facturation, comptabilité et gestion du capital | 8084 | PostgreSQL `finance_db` (migration par Mohammed) |
 | marketing-service | veille concurrentielle et campagnes marketing | 8085 | MySQL `marketing_db` |
 | supplier-service | fournisseurs et commandes d'achat | 8086 | MongoDB `supplier_db` (implémentation par Khaled) |
+| funding-service | aides et financements (programmes, éligibilité, candidatures) | 8088 | MySQL `funding_db` (implémentation par Abdelkader) |
 | frontend | Angular 22 : authentification, projets, feuille de route et profil ; lancé hors Docker (`npm start`) | 4200 | - |
 
-Communication : **REST synchrone** (OpenFeign) de roadmap vers legal et finance ; **événements asynchrones** (RabbitMQ) : `ProcedureCompleted`, `InvoiceIssued` et `CampaignLaunched` vers roadmap, `OrderConfirmed` de supplier vers finance.
+Communication : **REST synchrone** (OpenFeign) de roadmap vers legal et finance ; **événements asynchrones** (RabbitMQ) : `ProcedureCompleted`, `InvoiceIssued` et `CampaignLaunched` vers roadmap, `OrderConfirmed` de supplier vers finance ; funding appelle roadmap (`GET /api/projects/{id}`) et publie `FundingGranted`.
 
 ## Technologies
 Angular 22 · TypeScript 6 · Tailwind 4 · Spartan UI · Spring Boot 3.5 (Java 17) · Spring Cloud Gateway · Eureka · OpenFeign · Keycloak (OAuth2 / JWT) + Spring Security (resource server) · MySQL 8.4 · PostgreSQL 17 · MongoDB 8 · RabbitMQ · Docker Compose · Swagger / OpenAPI · Git.
@@ -42,7 +44,7 @@ Angular 22 · TypeScript 6 · Tailwind 4 · Spartan UI · Spring Boot 3.5 (Java 
 ## Structure du dépôt
 ```
 Backend/        eureka-server, api-gateway, keycloak (realm), user-service (commun), service-template (modèle à copier),
-                roadmap-service, legal-service, finance-service, marketing-service, supplier-service
+                roadmap-service, legal-service, finance-service, marketing-service, supplier-service, funding-service
                 (un service par dossier : pom.xml, src/, openapi.yaml, README.md)
 Frontend/       application Angular
 Documentation/  dossier technique, présentation, diagrammes
@@ -93,7 +95,7 @@ Après ajout de leur Dockerfile et adaptation de leur base, combiner `apps` avec
 
 ```powershell
 docker compose --profile apps --profile legal up -d --build --wait --wait-timeout 300
-# Ajouter au besoin : --profile finance --profile marketing --profile supplier
+# Ajouter au besoin : --profile finance --profile marketing --profile supplier --profile funding
 ```
 
 Les profils des collègues sont préparés dans le compose ; leurs Dockerfiles et leurs migrations restent leur responsabilité. Ils peuvent copier `Backend/service-template/Dockerfile` et `.dockerignore`, puis adapter le port. Activer un profil dont le Dockerfile n'existe pas échoue au build.
@@ -107,11 +109,11 @@ Les profils des collègues sont préparés dans le compose ; leurs Dockerfiles e
 | Eureka | 8761 | `eureka-server:8761` |
 | Keycloak | 8180 | `keycloak:8080` |
 | RabbitMQ | 5672, console 15672 | `rabbitmq:5672` |
-| MySQL : `roadmap_db`, `legal_db`, `marketing_db` | 3307 | `mysql:3306` |
+| MySQL : `roadmap_db`, `legal_db`, `marketing_db`, `funding_db` | 3307 | `mysql:3306` |
 | PostgreSQL : `user_db`, `finance_db` | 5433 | `postgres:5432` |
 | MongoDB : `supplier_db` (profil `supplier`) | 27017 | `mongo:27017`, `authSource=admin` |
 
-Ports des services : roadmap 8082, legal 8083, finance 8084, marketing 8085, supplier 8086, user 8087. Toutes les requêtes du client passent par la Gateway ; le frontend appelle `http://localhost:8888`.
+Ports des services : roadmap 8082, legal 8083, finance 8084, marketing 8085, supplier 8086, user 8087, funding 8088. Toutes les requêtes du client passent par la Gateway ; le frontend appelle `http://localhost:8888`.
 
 Identifiants **de développement** : bases `app` / `app`, MySQL root `root` / `root`, Keycloak administration `admin` / `admin`, RabbitMQ `guest` / `guest`.
 

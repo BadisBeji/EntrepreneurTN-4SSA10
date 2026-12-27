@@ -21,8 +21,9 @@ Document de référence pour toute l'équipe (et pour les agents IA). Lire aussi
 | Mohammed | finance-service | **PostgreSQL** | migration vers PostgreSQL, Dockerfile, écrans « Finance » |
 | Ilyes | marketing-service | MySQL | Dockerfile, écrans « Marketing » |
 | Khaled | supplier-service | **MongoDB** | code du service sur MongoDB, Dockerfile, écrans « Fournisseurs » |
+| Abdelkader (nouveau) | funding-service | MySQL | tout le service (aides et financements), Dockerfile, onglet « Funding » |
 
-Chacun lit son plan : `01_legal_Yakine.md`, `02_finance_Mohammed.md`, `03_marketing_Ilyes.md`, `04_supplier_Khaled.md`.
+Chacun lit son plan : `01_legal_Yakine.md`, `02_finance_Mohammed.md`, `03_marketing_Ilyes.md`, `04_supplier_Khaled.md`, `05_funding_Abdelkader.md`.
 
 **Règle** : on ne modifie pas le dossier `Backend/<service>` d'un autre membre. Les changements transverses (Gateway, compose, front commun) passent par Badis.
 
@@ -56,8 +57,8 @@ Un conteneur par composant. Ports de l'hôte :
 | api-gateway | build local | 8888 |
 | keycloak | quay.io/keycloak/keycloak:26.4 | 8180 |
 | rabbitmq | rabbitmq:4-management | 5672, 15672 |
-| user-service / roadmap-service / legal-service / finance-service / marketing-service / supplier-service | build local | 8087 / 8082 / 8083 / 8084 / 8085 / 8086 |
-| mysql (bases `roadmap_db`, `legal_db`, `marketing_db`) | mysql:8.4 | 3307 |
+| user-service / roadmap-service / legal-service / finance-service / marketing-service / supplier-service / funding-service | build local | 8087 / 8082 / 8083 / 8084 / 8085 / 8086 / 8088 |
+| mysql (bases `roadmap_db`, `legal_db`, `marketing_db`, `funding_db`) | mysql:8.4 | 3307 |
 | postgres (bases `user_db`, `finance_db`) | postgres:17 | 5433 |
 | mongo (base `supplier_db`, profil `supplier`) | mongo:8 | 27017 |
 
@@ -68,10 +69,10 @@ Les MySQL de XAMPP (3306) ne sont pas touchés. Identifiants de développement d
 Profils du `docker-compose.yml` :
 - `docker compose up -d` : **infrastructure seule** (Keycloak, RabbitMQ, bases). On lance ensuite les services dans IntelliJ, comme avant.
 - `docker compose --profile apps up -d --build` : Eureka, Gateway, user, roadmap et front dans des conteneurs.
-- `--profile legal`, `--profile finance`, `--profile marketing`, `--profile supplier` : ajoutés **par chaque membre quand son Dockerfile existe**.
+- `--profile legal`, `--profile finance`, `--profile marketing`, `--profile supplier`, `--profile funding` : ajoutés **par chaque membre quand son Dockerfile existe**.
 
 ## 5. Frontend
-Angular + Tailwind + Spartan UI (équivalent de shadcn pour Angular). Les écrans de chaque domaine sont **dans la page d'un projet**, sous forme d'onglets : `/projets/:projectId/juridique`, `/finance`, `/marketing`, `/fournisseurs`. Tous vos services travaillent par `projectId`, donc c'est le découpage naturel. Badis fournit la coquille, le design et la connexion ; chacun remplit son onglet dans `Frontend/src/app/features/<domaine>/`.
+Angular + Tailwind + Spartan UI (équivalent de shadcn pour Angular). Les écrans de chaque domaine sont **dans la page d'un projet**, sous forme d'onglets : `/projets/:projectId/juridique`, `/finance`, `/marketing`, `/fournisseurs`, `/funding`. Tous vos services travaillent par `projectId`, donc c'est le découpage naturel. Badis fournit la coquille, le design et la connexion ; chacun remplit son onglet dans `Frontend/src/app/features/<domaine>/`.
 
 ## 6. Règles communes
 - Branches `feature/<service>-<sujet>`, une Pull Request par fonctionnalité, relue par un autre membre.

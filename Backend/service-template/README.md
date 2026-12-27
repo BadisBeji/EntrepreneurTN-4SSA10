@@ -6,12 +6,12 @@ Modèle de microservice prêt à copier. Il contient déjà : Eureka (client), J
 1. Copier le dossier : `Backend/service-template` → `Backend/<ton>-service` (ex. `legal-service`). Supprimer `target/`.
 2. Dans `pom.xml` : `artifactId` et `name` = nom du service.
 3. Renommer le package `com.entrepreneurtn.template` → `com.entrepreneurtn.<service>` (ex. `legal`) et la classe `TemplateApplication`.
-4. Dans `src/main/resources/application.properties` : `spring.application.name` (**doit être exactement** `roadmap-service`, `legal-service`, `finance-service`, `marketing-service` ou `supplier-service` : la Gateway route sur ce nom), `server.port`, nom de la base, `app.messaging.bindings` (événements que tu écoutes), `app.peer-service` (service que tu appelles).
+4. Dans `src/main/resources/application.properties` : `spring.application.name` (**doit être exactement** `roadmap-service`, `legal-service`, `finance-service`, `marketing-service`, `supplier-service` ou `funding-service` : la Gateway route sur ce nom), `server.port`, nom de la base, `app.messaging.bindings` (événements que tu écoutes), `app.peer-service` (service que tu appelles).
 6. Supprimer `TemplateController` quand ton propre contrôleur existe, et garder `config/`, `client/`, `messaging/`.
 7. Mettre ton `openapi.yaml` à jour si une route change : c'est le contrat de l'équipe.
 
 ## Ports (ne pas en changer)
-roadmap 8082 · legal 8083 · finance 8084 · marketing 8085 · supplier 8086 · template 8090.
+roadmap 8082 · legal 8083 · finance 8084 · marketing 8085 · supplier 8086 · funding 8088 · template 8090.
 
 ## Sécurité
 - Toutes les routes `/api/**` exigent un JWT. Un rôle précis : `@PreAuthorize("hasRole('ADMIN')")` (ajouter `@EnableMethodSecurity` sur `SecurityConfig`).
