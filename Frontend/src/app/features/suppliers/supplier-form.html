@@ -1,0 +1,112 @@
+<form
+  class="form-panel"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  [attr.aria-busy]="pending()"
+  aria-labelledby="supplier-form-title"
+  novalidate
+>
+  <div class="form-section">
+    <h2 id="supplier-form-title">Ajouter un fournisseur</h2>
+    <div class="form-stack">
+      @if (error()) {
+        <p class="inline-notice error" role="alert"><app-icon name="warning" />{{ error() }}</p>
+      }
+      <div class="form-grid">
+        <div class="field">
+          <label hlmLabel for="supplier-name">Nom <span aria-hidden="true">*</span></label
+          ><input
+            hlmInput
+            id="supplier-name"
+            formControlName="name"
+            maxlength="255"
+            placeholder="Ex. Café Import SARL"
+            required
+            [readonly]="pending()"
+            [attr.aria-invalid]="invalid('name')"
+            [attr.aria-describedby]="invalid('name') ? 'supplier-name-error' : null"
+          />
+          @if (invalid('name')) {
+            <p class="field-error" id="supplier-name-error">Indiquez le nom du fournisseur.</p>
+          }
+        </div>
+        <div class="field">
+          <label hlmLabel for="supplier-category"
+            >Catégorie <span class="muted optional-mark">(facultatif)</span></label
+          ><input
+            hlmInput
+            id="supplier-category"
+            formControlName="category"
+            maxlength="255"
+            list="supplier-categories"
+            placeholder="Ex. Matières premières"
+            [readonly]="pending()"
+          />
+          <datalist id="supplier-categories">
+            @for (category of categories(); track category) {
+              <option [value]="category"></option>
+            }
+          </datalist>
+        </div>
+        <div class="field">
+          <label hlmLabel for="supplier-email"
+            >E-mail <span class="muted optional-mark">(facultatif)</span></label
+          ><input
+            hlmInput
+            id="supplier-email"
+            type="email"
+            formControlName="contactEmail"
+            maxlength="255"
+            placeholder="contact@exemple.tn"
+            [readonly]="pending()"
+            [attr.aria-invalid]="invalid('contactEmail')"
+            [attr.aria-describedby]="invalid('contactEmail') ? 'supplier-email-error' : null"
+          />
+          @if (invalid('contactEmail')) {
+            <p class="field-error" id="supplier-email-error">Cette adresse e-mail est invalide.</p>
+          }
+        </div>
+        <div class="field">
+          <label hlmLabel for="supplier-phone"
+            >Téléphone <span class="muted optional-mark">(facultatif)</span></label
+          ><input
+            hlmInput
+            id="supplier-phone"
+            type="tel"
+            formControlName="phone"
+            maxlength="50"
+            [readonly]="pending()"
+          />
+        </div>
+      </div>
+      <div class="field">
+        <label hlmLabel for="supplier-notes"
+          >Notes <span class="muted optional-mark">(facultatif)</span></label
+        ><textarea
+          hlmInput
+          id="supplier-notes"
+          class="textarea"
+          formControlName="notes"
+          maxlength="16000"
+          rows="3"
+          placeholder="Délais, conditions de paiement, certifications…"
+          [readonly]="pending()"
+        ></textarea>
+      </div>
+    </div>
+  </div>
+  <div class="form-footer">
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [disabled]="pending()"
+      (click)="cancelled.emit()"
+    >
+      Annuler
+    </button>
+    <button hlmBtn type="submit" [disabled]="pending()">
+      {{ pending() ? 'Ajout en cours…' : 'Ajouter le fournisseur' }}
+    </button>
+  </div>
+</form>

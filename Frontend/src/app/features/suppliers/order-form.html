@@ -1,0 +1,147 @@
+<form
+  class="form-panel"
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  [attr.aria-busy]="pending()"
+  aria-labelledby="order-form-title"
+  novalidate
+>
+  <div class="form-section">
+    <h2 id="order-form-title">Nouvelle commande d’achat</h2>
+    <div class="form-stack">
+      @if (error()) {
+        <p class="inline-notice error" role="alert"><app-icon name="warning" />{{ error() }}</p>
+      }
+      <div class="form-grid">
+        <div class="field">
+          <label hlmLabel for="order-supplier">Fournisseur <span aria-hidden="true">*</span></label>
+          <select
+            class="native-select"
+            id="order-supplier"
+            formControlName="supplierId"
+            required
+            [attr.aria-invalid]="
+              form.controls.supplierId.invalid && form.controls.supplierId.touched
+            "
+          >
+            <option value="" disabled>Choisir un fournisseur</option>
+            @for (supplier of suppliers(); track supplier.id) {
+              <option [value]="supplier.id">{{ supplier.name }}</option>
+            }
+          </select>
+          @if (form.controls.supplierId.invalid && form.controls.supplierId.touched) {
+            <p class="field-error">Choisissez un fournisseur.</p>
+          }
+        </div>
+        <div class="field">
+          <label hlmLabel for="order-date">Date <span aria-hidden="true">*</span></label
+          ><input
+            hlmInput
+            id="order-date"
+            type="date"
+            formControlName="orderDate"
+            required
+            [readonly]="pending()"
+          />
+          @if (form.controls.orderDate.invalid && form.controls.orderDate.touched) {
+            <p class="field-error">Indiquez la date de la commande.</p>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <fieldset class="form-section plain-fieldset" formArrayName="lines" [disabled]="pending()">
+    <legend class="fieldset-legend">Articles commandés</legend>
+    <div class="form-stack">
+      @for (line of lines.controls; track line; let index = $index) {
+        <div class="order-line" [formGroupName]="index">
+          <div class="field line-description">
+            <label hlmLabel [for]="'line-description-' + index">Description</label
+            ><input
+              hlmInput
+              [id]="'line-description-' + index"
+              formControlName="description"
+              maxlength="500"
+              placeholder="Ex. Café vert 1 kg"
+              [attr.aria-invalid]="invalidLine(index, 'description')"
+            />
+            @if (invalidLine(index, 'description')) {
+              <p class="field-error">Décrivez l’article.</p>
+            }
+          </div>
+          <div class="field">
+            <label hlmLabel [for]="'line-quantity-' + index">Quantité</label
+            ><input
+              hlmInput
+              [id]="'line-quantity-' + index"
+              type="number"
+              min="1"
+              step="1"
+              formControlName="quantity"
+              [attr.aria-invalid]="invalidLine(index, 'quantity')"
+            />
+            @if (invalidLine(index, 'quantity')) {
+              <p class="field-error">Nombre entier, 1 minimum.</p>
+            }
+          </div>
+          <div class="field">
+            <label hlmLabel [for]="'line-price-' + index">Prix unitaire (DT)</label
+            ><input
+              hlmInput
+              [id]="'line-price-' + index"
+              type="number"
+              min="0.001"
+              step="0.001"
+              placeholder="0.000"
+              formControlName="unitPrice"
+              [attr.aria-invalid]="invalidLine(index, 'unitPrice')"
+            />
+            @if (invalidLine(index, 'unitPrice')) {
+              <p class="field-error">Prix positif, 3 décimales au plus.</p>
+            }
+          </div>
+          <button
+            class="icon-button remove-line"
+            type="button"
+            [disabled]="lines.length === 1"
+            [attr.aria-label]="'Retirer la ligne ' + (index + 1)"
+            (click)="removeLine(index)"
+          >
+            <app-icon name="close" [size]="17" />
+          </button>
+        </div>
+      }
+      <div class="order-total">
+        <button
+          hlmBtn
+          variant="outline"
+          size="sm"
+          type="button"
+          [disabled]="lines.length >= maxLines"
+          (click)="addLine()"
+        >
+          <app-icon name="plus" [size]="15" />Ajouter une ligne
+        </button>
+        <p class="tabular">
+          Total indicatif : <strong>{{ total() | money }}</strong>
+        </p>
+      </div>
+    </div>
+  </fieldset>
+
+  <div class="form-footer">
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [disabled]="pending()"
+      (click)="cancelled.emit()"
+    >
+      Annuler
+    </button>
+    <button hlmBtn type="submit" [disabled]="pending()">
+      {{ pending() ? 'Création en cours…' : 'Créer la commande' }}
+    </button>
+  </div>
+</form>
