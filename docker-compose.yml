@@ -1,7 +1,7 @@
 # Developpement local uniquement ; voir README.md pour les modes de lancement.
 # Sans profil : infrastructure (Keycloak, RabbitMQ, MySQL, PostgreSQL).
 # --profile apps : + Eureka, API Gateway, user-service, roadmap-service.
-# --profile legal / finance / marketing / supplier : le service du collegue (des que son Dockerfile existe).
+# --profile legal / finance / marketing / supplier / funding : le service du collegue (des que son Dockerfile existe).
 # Le frontend ne tourne PAS dans Docker : npm start dans Frontend/ (voir Frontend/README.md).
 
 x-java-app: &java-app
@@ -251,6 +251,21 @@ services:
       <<: *java-health
       test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8086"]
 
+  funding-service:
+    <<: *java-app
+    build: ./Backend/funding-service
+    profiles: [funding]
+    ports: ["8088:8088"]
+    environment:
+      <<: [*service-env, *sql-env]
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/funding_db
+    depends_on:
+      <<: *service-deps
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      <<: *java-health
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8088"]
 volumes:
   mysql-data:
   postgres-data:

@@ -1,0 +1,442 @@
+openapi: 3.0.3
+info:
+  title: funding-service
+  version: 0.1.0
+  description: >-
+    Aides et financements pour entrepreneurs tunisiens : catalogue des programmes (BFPME, BTS, Startup Act,
+    microcrédit...), programmes compatibles avec un projet (appel synchrone à roadmap-service) et candidatures
+    suivies jusqu'à la décision. Publie l'événement FundingGranted ; consomme ProjectDeleted.
+    Montants DECIMAL(12,3) en dinars tunisiens. Base MySQL funding_db.
+servers:
+  - url: "http://localhost:8088"
+    description: "local (en production : via l'API Gateway sur 8888)"
+security:
+  - bearerAuth: []
+paths:
+  /api/funding-programs:
+    get:
+      summary: Catalogue des programmes de financement, filtrable par type de projet et par nature
+      tags:
+        - programs
+      parameters:
+        - name: projectType
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [INDIVIDUEL, SOCIETE, STARTUP]
+        - name: kind
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [GRANT, LOAN, MICROCREDIT, EQUITY, GUARANTEE]
+      responses:
+        "200":
+          description: Liste des programmes actifs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProgramResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      summary: Ajouter un programme au catalogue (rôle ADMIN)
+      tags:
+        - programs
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProgramRequest"
+      responses:
+        "201":
+          description: Programme créé
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /api/funding-programs/{id}:
+    get:
+      summary: Consulter un programme
+      tags:
+        - programs
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Programme
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProgramResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/projects/{id}/funding-eligibility:
+    get:
+      summary: "Programmes compatibles avec un projet (lit le projet chez roadmap-service : appel synchrone)"
+      tags:
+        - eligibility
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: "Programmes compatibles avec le type du projet, avec la raison de la correspondance"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EligibilityResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/funding-applications:
+    post:
+      summary: "Créer une candidature (brouillon) à un programme pour un projet"
+      tags:
+        - applications
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationRequest"
+      responses:
+        "201":
+          description: Candidature créée en DRAFT
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/funding-applications/{id}:
+    get:
+      summary: Consulter une candidature
+      tags:
+        - applications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Candidature
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /api/projects/{id}/funding-applications:
+    get:
+      summary: "Candidatures d'un projet, filtrables par statut"
+      tags:
+        - applications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [DRAFT, SUBMITTED, ACCEPTED, REJECTED, WITHDRAWN]
+      responses:
+        "200":
+          description: Liste des candidatures
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ApplicationResponse"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "503":
+          $ref: "#/components/responses/Unavailable"
+  /api/funding-applications/{id}/status:
+    patch:
+      summary: "Changer le statut d'une candidature (ACCEPTED publie FundingGranted)"
+      description: >-
+        Transitions autorisées : DRAFT -> SUBMITTED | WITHDRAWN ; SUBMITTED -> ACCEPTED | REJECTED | WITHDRAWN.
+        ACCEPTED exige grantedAmount (> 0 et <= montant demandé). Toute autre transition : 409.
+      tags:
+        - applications
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApplicationStatusUpdate"
+      responses:
+        "200":
+          description: Candidature mise à jour
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApplicationResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    BadRequest:
+      description: Requête invalide
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unauthorized:
+      description: Non authentifié (JWT absent ou invalide)
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Forbidden:
+      description: Rôle insuffisant
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    NotFound:
+      description: "Ressource introuvable (ou projet qui n'appartient pas à l'utilisateur)"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: "Conflit : transition de statut interdite ou candidature déjà en cours pour ce programme"
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Unavailable:
+      description: roadmap-service indisponible
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+    ProgramRequest:
+      type: object
+      required:
+        - name
+        - organization
+        - kind
+        - eligibleProjectTypes
+      properties:
+        name:
+          type: string
+          maxLength: 150
+        organization:
+          type: string
+          maxLength: 150
+          description: "Organisme (ex. BFPME, BTS, Smart Capital, Enda Tamweel)"
+        kind:
+          type: string
+          enum: [GRANT, LOAN, MICROCREDIT, EQUITY, GUARANTEE]
+        minAmount:
+          type: number
+          minimum: 0
+        maxAmount:
+          type: number
+          minimum: 0
+        eligibleProjectTypes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            enum: [INDIVIDUEL, SOCIETE, STARTUP]
+        description:
+          type: string
+          maxLength: 2000
+        infoUrl:
+          type: string
+          maxLength: 300
+    ProgramResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        organization:
+          type: string
+        kind:
+          type: string
+          enum: [GRANT, LOAN, MICROCREDIT, EQUITY, GUARANTEE]
+        minAmount:
+          type: number
+          nullable: true
+        maxAmount:
+          type: number
+          nullable: true
+        eligibleProjectTypes:
+          type: array
+          items:
+            type: string
+            enum: [INDIVIDUEL, SOCIETE, STARTUP]
+        description:
+          type: string
+          nullable: true
+        infoUrl:
+          type: string
+          nullable: true
+        toVerify:
+          type: boolean
+          description: "Information indicative, à confirmer auprès de l'organisme"
+    EligibilityResponse:
+      type: object
+      properties:
+        program:
+          $ref: "#/components/schemas/ProgramResponse"
+        reason:
+          type: string
+          description: "Pourquoi le programme correspond (ex. « ouvert aux startups »)"
+        alreadyApplied:
+          type: boolean
+    ApplicationRequest:
+      type: object
+      required:
+        - projectId
+        - programId
+        - requestedAmount
+      properties:
+        projectId:
+          type: integer
+          format: int64
+        programId:
+          type: integer
+          format: int64
+        requestedAmount:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        notes:
+          type: string
+          maxLength: 1000
+    ApplicationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        projectId:
+          type: integer
+          format: int64
+        programId:
+          type: integer
+          format: int64
+        programName:
+          type: string
+        requestedAmount:
+          type: number
+        grantedAmount:
+          type: number
+          nullable: true
+        status:
+          type: string
+          enum: [DRAFT, SUBMITTED, ACCEPTED, REJECTED, WITHDRAWN]
+        notes:
+          type: string
+          nullable: true
+        submittedAt:
+          type: string
+          format: date-time
+          nullable: true
+        decidedAt:
+          type: string
+          format: date-time
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+    ApplicationStatusUpdate:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          type: string
+          enum: [DRAFT, SUBMITTED, ACCEPTED, REJECTED, WITHDRAWN]
+        grantedAmount:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          description: Obligatoire pour ACCEPTED

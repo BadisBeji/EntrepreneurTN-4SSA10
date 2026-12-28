@@ -46,6 +46,11 @@ export const PROJECT_ROUTES: Routes = [
         loadChildren: () =>
           import('../suppliers/suppliers.routes').then((module) => module.SUPPLIERS_ROUTES),
       },
+      {
+        path: 'funding',
+        loadChildren: () =>
+          import('../funding/funding.routes').then((module) => module.FUNDING_ROUTES),
+      },
     ],
   },
 ];

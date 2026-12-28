@@ -1,0 +1,304 @@
+@if (loading()) {
+  <app-loading-state label="Chargement des fournisseurs…" />
+} @else if (error()) {
+  <app-error-state [message]="error()" (retry)="load()" />
+} @else {
+  <div class="projects-toolbar suppliers-toolbar">
+    <div class="view-switch" role="group" aria-label="Contenu affiché">
+      <button
+        type="button"
+        [class.active]="view() === 'suppliers'"
+        [attr.aria-pressed]="view() === 'suppliers'"
+        (click)="show('suppliers')"
+      >
+        Fournisseurs ({{ suppliers().length }})
+      </button>
+      <button
+        type="button"
+        [class.active]="view() === 'orders'"
+        [attr.aria-pressed]="view() === 'orders'"
+        (click)="show('orders')"
+      >
+        Commandes d’achat ({{ orders().length }})
+      </button>
+    </div>
+    @if (!formOpen()) {
+      <div class="toolbar-actions">
+        @if (view() === 'suppliers' && categories().length) {
+          <label class="sr-only" for="category-filter">Filtrer par catégorie</label>
+          <select
+            class="native-select category-filter"
+            id="category-filter"
+            [value]="category()"
+            (change)="onCategory($event)"
+          >
+            <option value="">Toutes les catégories</option>
+            @for (item of categories(); track item) {
+              <option [value]="item">{{ item }}</option>
+            }
+          </select>
+        }
+        @if (view() === 'suppliers' && suppliers().length) {
+          <button hlmBtn type="button" (click)="formOpen.set(true)">
+            <app-icon name="plus" [size]="17" />Ajouter un fournisseur
+          </button>
+        }
+        @if (view() === 'orders' && orders().length) {
+          <button hlmBtn type="button" (click)="formOpen.set(true)">
+            <app-icon name="plus" [size]="17" />Nouvelle commande
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (view() === 'suppliers') {
+    @if (formOpen()) {
+      <app-supplier-form
+        [projectId]="projectId"
+        [categories]="categories()"
+        (saved)="onSupplierSaved($event)"
+        (cancelled)="formOpen.set(false)"
+      />
+    } @else if (!suppliers().length) {
+      <app-empty-state
+        title="Aucun fournisseur pour le moment"
+        description="Ajoutez les fournisseurs de ce projet pour pouvoir leur passer des commandes d’achat."
+        ><button hlmBtn type="button" (click)="formOpen.set(true)">
+          <app-icon name="plus" [size]="16" />Ajouter un fournisseur
+        </button></app-empty-state
+      >
+    } @else {
+      <div class="table-container">
+        <table class="projects-table">
+          <caption class="sr-only">
+            Fournisseurs du projet
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Fournisseur</th>
+              <th scope="col">Catégorie</th>
+              <th scope="col" class="hide-mobile">E-mail</th>
+              <th scope="col" class="hide-tablet">Téléphone</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (supplier of filtered(); track supplier.id) {
+              <tr>
+                <td>
+                  <button
+                    class="row-button project-name-link"
+                    type="button"
+                    (click)="openSupplier(supplier)"
+                  >
+                    {{ supplier.name }}
+                  </button>
+                </td>
+                <td>{{ supplier.category || '—' }}</td>
+                <td class="hide-mobile">{{ supplier.contactEmail || '—' }}</td>
+                <td class="hide-tablet tabular">{{ supplier.phone || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else if (formOpen()) {
+    <app-order-form
+      [projectId]="projectId"
+      [suppliers]="suppliers()"
+      (saved)="onOrderSaved($event)"
+      (cancelled)="formOpen.set(false)"
+    />
+  } @else if (!suppliers().length) {
+    <app-empty-state
+      title="Ajoutez d’abord un fournisseur"
+      description="Une commande d’achat est toujours passée à un fournisseur du projet."
+      ><button hlmBtn type="button" (click)="show('suppliers'); formOpen.set(true)">
+        <app-icon name="plus" [size]="16" />Ajouter un fournisseur
+      </button></app-empty-state
+    >
+  } @else if (!orders().length) {
+    <app-empty-state
+      title="Aucune commande pour le moment"
+      description="Créez une commande, puis confirmez-la pour l’enregistrer comme dépense du projet."
+      ><button hlmBtn type="button" (click)="formOpen.set(true)">
+        <app-icon name="plus" [size]="16" />Nouvelle commande
+      </button></app-empty-state
+    >
+  } @else {
+    <div class="table-container">
+      <table class="projects-table">
+        <caption class="sr-only">
+          Commandes d’achat du projet
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">Commande</th>
+            <th scope="col" class="hide-tablet">Date</th>
+            <th scope="col">Total</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (order of orders(); track order.id) {
+            <tr>
+              <td>
+                <button
+                  class="row-button project-name-link order-number"
+                  type="button"
+                  (click)="openOrder(order)"
+                >
+                  {{ order.orderNumber }}
+                </button>
+                <p class="project-row-meta">{{ supplierName(order.supplierId) }}</p>
+              </td>
+              <td class="hide-tablet muted tabular">{{ order.orderDate | appDate }}</td>
+              <td class="tabular">{{ order.totalAmount | money }}</td>
+              <td>
+                <app-status-badge
+                  [label]="statusLabels[order.status]"
+                  [tone]="tone(order.status)"
+                />
+              </td>
+              <td>
+                <div class="toolbar-actions">
+                  @for (status of nextStatuses[order.status]; track status) {
+                    <button
+                      hlmBtn
+                      size="sm"
+                      type="button"
+                      [variant]="status === 'CANCELLED' ? 'ghost' : 'outline'"
+                      [class.danger-text]="status === 'CANCELLED'"
+                      [attr.aria-label]="actionLabels[status] + ' ' + order.orderNumber"
+                      (click)="askChange(order, status)"
+                    >
+                      {{ status === 'CANCELLED' ? 'Annuler' : actionLabels[status] }}
+                    </button>
+                  } @empty {
+                    <span class="muted">—</span>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
+
+<dialog #detailDialog class="confirm-dialog detail-dialog" aria-labelledby="detail-title">
+  @if (selectedSupplier(); as supplier) {
+    <h2 id="detail-title">{{ supplier.name }}</h2>
+    <dl class="detail-list">
+      <dt>Catégorie</dt>
+      <dd>{{ supplier.category || '—' }}</dd>
+      <dt>E-mail</dt>
+      <dd>{{ supplier.contactEmail || '—' }}</dd>
+      <dt>Téléphone</dt>
+      <dd>{{ supplier.phone || '—' }}</dd>
+      <dt>Notes</dt>
+      <dd>{{ supplier.notes || '—' }}</dd>
+    </dl>
+  }
+  @if (selectedOrder(); as order) {
+    <h2 id="detail-title">Commande {{ order.orderNumber }}</h2>
+    <dl class="detail-list">
+      <dt>Fournisseur</dt>
+      <dd>{{ supplierName(order.supplierId) }}</dd>
+      <dt>Date</dt>
+      <dd>{{ order.orderDate | appDate }}</dd>
+      <dt>Statut</dt>
+      <dd>{{ statusLabels[order.status] }}</dd>
+    </dl>
+    <table class="detail-lines">
+      <thead>
+        <tr>
+          <th scope="col">Article</th>
+          <th scope="col" class="number">Quantité</th>
+          <th scope="col" class="number">Prix unitaire</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (line of order.lines; track $index) {
+          <tr>
+            <td>{{ line.description }}</td>
+            <td class="number tabular">{{ line.quantity }}</td>
+            <td class="number tabular">{{ line.unitPrice | money }}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="2">Total</th>
+          <td class="number tabular">
+            <strong>{{ order.totalAmount | money }}</strong>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+  }
+  <div class="confirm-actions">
+    <button hlmBtn variant="outline" type="button" (click)="closeDetail()">Fermer</button>
+  </div>
+</dialog>
+
+<dialog
+  #changeDialog
+  class="confirm-dialog"
+  aria-labelledby="change-title"
+  aria-describedby="change-description"
+  (cancel)="changing() && $event.preventDefault()"
+>
+  @if (change(); as current) {
+    <h2 id="change-title">
+      @switch (current.status) {
+        @case ('CONFIRMED') {
+          Confirmer cette commande ?
+        }
+        @case ('DELIVERED') {
+          Marquer cette commande comme livrée ?
+        }
+        @default {
+          Annuler cette commande ?
+        }
+      }
+    </h2>
+    <p id="change-description">
+      {{ current.order.orderNumber }} · {{ current.order.totalAmount | money }}.
+      @if (current.status === 'CONFIRMED') {
+        Elle sera enregistrée comme dépense dans la finance du projet.
+      } @else if (current.status === 'CANCELLED' && current.order.status === 'CONFIRMED') {
+        La dépense déjà enregistrée dans la finance du projet ne sera pas retirée. Ce choix est
+        définitif.
+      } @else {
+        Ce choix est définitif.
+      }
+    </p>
+    @if (changeError()) {
+      <p class="inline-notice error" role="alert"><app-icon name="warning" />{{ changeError() }}</p>
+    }
+    <div class="confirm-actions">
+      <button
+        hlmBtn
+        variant="outline"
+        type="button"
+        [disabled]="changing()"
+        (click)="closeChange()"
+      >
+        Retour
+      </button>
+      <button
+        hlmBtn
+        type="button"
+        [class.danger-button]="current.status === 'CANCELLED'"
+        [disabled]="changing()"
+        (click)="applyChange()"
+      >
+        {{ changing() ? 'Enregistrement…' : actionLabels[current.status] }}
+      </button>
+    </div>
+  }
+</dialog>

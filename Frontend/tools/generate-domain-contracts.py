@@ -41,6 +41,16 @@ DOMAINS = {
         ('get', '/api/purchase-orders/{id}', 'getOrder', 'orderId'),
         ('patch', '/api/purchase-orders/{id}/status', 'updateOrderStatus', 'orderId'),
     ]),
+    'funding': ('funding-service', 'Funding', 'Funding', '05_funding_Abdelkader.md', [
+        ('get', '/api/funding-programs', 'listPrograms', None),
+        ('post', '/api/funding-programs', 'createProgram', None),
+        ('get', '/api/funding-programs/{id}', 'getProgram', 'programId'),
+        ('get', '/api/projects/{id}/funding-eligibility', 'getEligibility', 'projectId'),
+        ('post', '/api/funding-applications', 'createApplication', None),
+        ('get', '/api/funding-applications/{id}', 'getApplication', 'applicationId'),
+        ('get', '/api/projects/{id}/funding-applications', 'listApplications', 'projectId'),
+        ('patch', '/api/funding-applications/{id}/status', 'updateApplicationStatus', 'applicationId'),
+    ]),
 }
 
 

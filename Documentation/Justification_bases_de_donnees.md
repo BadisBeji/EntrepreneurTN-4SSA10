@@ -7,11 +7,12 @@ La plateforme utilise trois moteurs : MySQL 8.4, PostgreSQL 17 et MongoDB 8. Cha
 | roadmap | MySQL | projets, étapes, événements déjà traités |
 | legal | MySQL | catalogue, documents requis, suivis |
 | marketing | MySQL | concurrents, observations, campagnes |
+| funding | MySQL | programmes de financement, candidatures, événements déjà traités ; implémentation par Abdelkader |
 | user | PostgreSQL | téléphone, entreprise, région, biographie ; clé `sub` Keycloak |
 | finance | PostgreSQL | factures, transactions, apports au capital ; migration par Mohammed |
 | supplier | MongoDB | fournisseurs et commandes avec leurs lignes ; implémentation par Khaled |
 
-## MySQL pour roadmap legal et marketing
+## MySQL pour roadmap, legal, marketing et funding
 
 Ces domaines manipulent des relations explicites : un projet possède des étapes, une démarche des documents requis, un concurrent des observations. Les tables, contraintes et requêtes SQL conviennent à ces parcours. Les implémentations existantes utilisent déjà JPA et MySQL ; leur conservation limite la réécriture et permet de concentrer la phase 2 sur Docker et l'interface.
 

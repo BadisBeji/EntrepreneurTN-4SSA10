@@ -16,6 +16,7 @@ Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateform
 | finance-service | 8084 | Mohammed |
 | marketing-service | 8085 | Ilyes |
 | supplier-service | 8086 | Khaled |
+| funding-service | 8088 | Abdelkader |
 | user-service (commun) | 8087 | inscription, connexion et profils ; comptes dans Keycloak, profil dans PostgreSQL |
 | Frontend Angular 22 | 4200 | **hors Docker** : `npm start` dans `Frontend/` (Node ≥ 24.15) ; toutes les API passent par la Gateway 8888 |
 | MySQL XAMPP | 3306 | facultatif pour le développement hors conteneurs ; non modifié par Compose |
@@ -30,6 +31,7 @@ Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateform
 | finance | PostgreSQL 17 `finance_db` | 5433 | `postgres:5432` |
 | user | PostgreSQL 17 `user_db` | 5433 | `postgres:5432` |
 | supplier | MongoDB 8 `supplier_db` | 27017 | `mongo:27017`, `authSource=admin` (profil `supplier`) |
+| funding | MySQL 8.4 `funding_db` | 3307 | `mysql:3306` |
 
 **Un serveur par moteur** (un conteneur MySQL, un conteneur PostgreSQL, MongoDB seulement avec le profil `supplier`), et **une base par service** dans ce serveur : une base n'est jamais partagée entre services. Les bases sont créées au premier démarrage par `docker/mysql-init` et `docker/postgres-init`. Identifiants de développement : `app` / `app` ; MySQL root `root` / `root`. Finance et supplier restent à adapter par leurs propriétaires aux moteurs choisis. Les [justifications](Documentation/Justification_bases_de_donnees.md) détaillent ces décisions.
 
@@ -39,7 +41,7 @@ Projet de l'unité **Architecture web distribuée** (ESPRIT, 4SSA10) : plateform
 1. Lancer Docker Desktop, vérifier `docker info`.
 2. `docker compose up -d --wait --wait-timeout 300` : Keycloak, RabbitMQ, MySQL et PostgreSQL uniquement.
 3. En mode IntelliJ : démarrer Eureka, ton service, puis la Gateway avec `mvn spring-boot:run`. Les propriétés MySQL existantes pointent encore vers XAMPP ; pour utiliser les bases Docker depuis Windows, définir `SPRING_DATASOURCE_URL` avec `localhost` et le port hôte du tableau, puis l'utilisateur et le mot de passe `app`.
-4. En mode conteneurs : `docker compose --profile apps up -d --build --wait --wait-timeout 300` lance le socle applicatif (Eureka, Gateway, user, roadmap). Le front se lance à part : `npm start` dans `Frontend/`. Ajouter `--profile legal`, `finance`, `marketing` ou `supplier` lorsque le Dockerfile du membre est prêt. Copier le Dockerfile et `.dockerignore` de `service-template`, puis adapter le port.
+4. En mode conteneurs : `docker compose --profile apps up -d --build --wait --wait-timeout 300` lance le socle applicatif (Eureka, Gateway, user, roadmap). Le front se lance à part : `npm start` dans `Frontend/`. Ajouter `--profile legal`, `finance`, `marketing`, `supplier` ou `funding` lorsque le Dockerfile du membre est prêt. Copier le Dockerfile et `.dockerignore` de `service-template`, puis adapter le port.
 5. Interface : http://localhost:4200. Swagger : http://localhost:8888/swagger-ui.html. Dans l'interface, le compte de démonstration utilise `entrepreneur.test@entrepreneurtn.tn` / `Entre#2026`.
 
 Les conteneurs attendent leurs dépendances saines. Les services utilisent les noms Docker, jamais `localhost`, pour joindre bases, Eureka, RabbitMQ et Keycloak. Conserver ensemble l'émetteur JWT externe et le `jwk-set-uri` interne du compose. Le navigateur continue d'appeler la Gateway sur `localhost:8888`.
@@ -76,6 +78,7 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 | finance | est appelé par roadmap | **publie** `InvoiceIssued` ; **consomme** `OrderConfirmed` (crée une dépense `EXPENSE`) |
 | marketing | **appelle** roadmap `GET /api/projects/{id}` (vérifie que le projet existe avant de créer une campagne) | **publie** `CampaignLaunched` |
 | supplier | **appelle** roadmap `GET /api/projects/{id}` (même vérification) | **publie** `OrderConfirmed` |
+| funding | **appelle** roadmap `GET /api/projects/{id}` (type du projet pour l'éligibilité, et vérification avant création) | **publie** `FundingGranted` ; **consomme** `ProjectDeleted` |
 | user (commun) | **appelle Keycloak** (login, refresh, création et lecture des comptes) ; est appelé par la Gateway et le frontend | **publie** `UserRegistered` (pas encore consommé) |
 
 ### Événements (RabbitMQ)
@@ -89,6 +92,7 @@ Exigence du projet : **chaque service participe à au moins une interaction sync
 | `InvoiceIssued` | finance-service | `projectId`, `invoiceId`, `issuedAt` |
 | `CampaignLaunched` | marketing-service | `projectId`, `campaignId`, `launchedAt` |
 | `OrderConfirmed` | supplier-service | `projectId`, `orderId`, `totalAmount`, `confirmedAt` |
+| `FundingGranted` | funding-service | `projectId`, `applicationId`, `programId`, `grantedAmount`, `grantedAt` (pas encore de consommateur ; pistes : roadmap ou finance) |
 | `UserRegistered` | user-service | `userId`, `email`, `registeredAt` (jamais de mot de passe) |
 | `ProjectDeleted` | roadmap-service | `projectId`, `ownerId` : chaque service peut supprimer ses données liées à ce projet (consommation recommandée, pas encore implémentée) |
 
