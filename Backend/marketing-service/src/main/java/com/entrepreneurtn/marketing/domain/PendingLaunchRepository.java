@@ -10,4 +10,6 @@ public interface PendingLaunchRepository extends JpaRepository<PendingLaunch, Lo
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<PendingLaunch> findFirstByOrderByIdAsc();
+
+    void deleteByProjectId(Long projectId);
 }

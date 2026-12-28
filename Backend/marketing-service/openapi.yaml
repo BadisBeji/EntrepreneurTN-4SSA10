@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: marketing-service
   version: 0.1.0
-  description: "Veille concurrentielle et campagnes marketing. Publie l'événement CampaignLaunched."
+  description: "Veille concurrentielle et campagnes marketing. Publie l'événement CampaignLaunched et consomme ProjectDeleted."
 servers:
   - url: "http://localhost:8085"
     description: "local (en production : via l'API Gateway sur 8888)"
@@ -146,7 +146,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
     get:
-      summary: "Observations de veille d'un concurrent"
+      summary: "Observations de veille d'un concurrent (du plus récent au plus ancien)"
       tags:
         - watch
       parameters:
@@ -378,6 +378,7 @@ components:
         website:
           type: string
           maxLength: 2048
+          pattern: "^$|^https?://\\S+$"
         notes:
           type: string
           maxLength: 16000
@@ -407,6 +408,7 @@ components:
         sourceUrl:
           type: string
           maxLength: 2048
+          pattern: "^$|^https?://\\S+$"
         summary:
           type: string
           maxLength: 16000

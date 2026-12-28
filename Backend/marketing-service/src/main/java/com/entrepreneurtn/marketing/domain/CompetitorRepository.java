@@ -7,4 +7,6 @@ import java.util.List;
 public interface CompetitorRepository extends JpaRepository<Competitor, Long> {
 
     List<Competitor> findByProjectIdOrderById(Long projectId);
+
+    void deleteByProjectId(Long projectId);
 }
