@@ -1,5 +1,6 @@
 package com.entrepreneurtn.legal.service;
 
+import com.entrepreneurtn.legal.client.RoadmapClient;
 import com.entrepreneurtn.legal.domain.Procedure;
 import com.entrepreneurtn.legal.domain.ProcedureDocument;
 import com.entrepreneurtn.legal.domain.ProcedureRepository;
@@ -13,6 +14,7 @@ import com.entrepreneurtn.legal.web.Dtos.ProcedureRequest;
 import com.entrepreneurtn.legal.web.Dtos.ProcedureResponse;
 import com.entrepreneurtn.legal.web.Dtos.TrackingRequest;
 import com.entrepreneurtn.legal.web.Dtos.TrackingResponse;
+import feign.FeignException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -29,13 +31,15 @@ public class LegalService {
 
     private final ProcedureRepository procedures;
     private final TrackingRepository trackings;
+    private final RoadmapClient roadmap;
     private final EventPublisher publisher;
     private final TransactionTemplate tx;
 
-    public LegalService(ProcedureRepository procedures, TrackingRepository trackings, EventPublisher publisher,
-                        PlatformTransactionManager txManager) {
+    public LegalService(ProcedureRepository procedures, TrackingRepository trackings, RoadmapClient roadmap,
+                        EventPublisher publisher, PlatformTransactionManager txManager) {
         this.procedures = procedures;
         this.trackings = trackings;
+        this.roadmap = roadmap;
         this.publisher = publisher;
         this.tx = new TransactionTemplate(txManager);
     }
@@ -80,10 +84,13 @@ public class LegalService {
 
     /**
      * Commence le suivi d'une démarche pour un projet. Le propriétaire est le sujet du JWT.
+     * L'accès au projet est d'abord vérifié auprès de roadmap-service (le jeton de l'appelant est propagé) :
+     * 404 si le projet n'existe pas ou appartient à quelqu'un d'autre, 503 si roadmap est indisponible.
      * 404 si la démarche n'existe pas, 409 si ce couple (projet, démarche) est déjà suivi.
      */
     @Transactional
     public TrackingResponse startTracking(Caller caller, TrackingRequest request) {
+        requireProject(request.projectId());
         Procedure procedure = procedure(request.procedureId());
         if (trackings.existsByProjectIdAndProcedureId(request.projectId(), procedure.getId())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -91,6 +98,13 @@ public class LegalService {
         }
         Tracking tracking = trackings.save(new Tracking(request.projectId(), procedure.getId(), caller.id()));
         return TrackingResponse.of(tracking);
+    }
+
+    /** Suivis d'un projet, après vérification de l'accès au projet auprès de roadmap-service. */
+    @Transactional(readOnly = true)
+    public List<TrackingResponse> listTrackings(Long projectId) {
+        requireProject(projectId);
+        return trackings.findByProjectIdOrderByIdAsc(projectId).stream().map(TrackingResponse::of).toList();
     }
 
     /**
@@ -119,7 +133,30 @@ public class LegalService {
         return TrackingResponse.of(tracking);
     }
 
+    /**
+     * Supprime les suivis d'un projet quand roadmap-service publie ProjectDeleted.
+     * Idempotent : un même événement reçu deux fois ne change rien après la première suppression.
+     */
+    @Transactional
+    public int deleteProjectData(Long projectId) {
+        return trackings.deleteByProjectId(projectId);
+    }
+
     // ---------------------------------------------------------------- outils
+
+    /**
+     * Demande à roadmap-service si le projet est accessible avec le jeton de l'appelant.
+     * 404 aussi bien pour un projet absent que pour celui d'un autre utilisateur : on ne révèle pas son existence.
+     */
+    private void requireProject(Long projectId) {
+        try {
+            roadmap.requireProject(projectId);
+        } catch (FeignException.NotFound | FeignException.Forbidden ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Projet introuvable.");
+        } catch (FeignException ex) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "roadmap-service indisponible.", ex);
+        }
+    }
 
     private Procedure procedure(Long id) {
         return procedures.findById(id).orElseThrow(() -> notFound("Démarche " + id));

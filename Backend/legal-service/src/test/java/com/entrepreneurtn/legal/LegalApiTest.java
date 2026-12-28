@@ -1,9 +1,15 @@
 package com.entrepreneurtn.legal;
 
+import com.entrepreneurtn.legal.client.RoadmapClient;
+import com.entrepreneurtn.legal.domain.TrackingRepository;
 import com.entrepreneurtn.legal.messaging.DomainEvent;
 import com.entrepreneurtn.legal.messaging.EventPublisher;
+import com.entrepreneurtn.legal.service.LegalService;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import feign.FeignException;
+import feign.Request;
+import feign.RetryableException;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
@@ -35,7 +42,27 @@ class LegalApiTest {
 
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
+    @Autowired LegalService service;
+    @Autowired TrackingRepository trackings;
     @MockitoBean EventPublisher publisher;
+    @MockitoBean RoadmapClient roadmap;
+
+    static Request feignRequest() {
+        return Request.create(Request.HttpMethod.GET, "http://roadmap-service/api/projects/1",
+                Map.of(), new byte[0], java.nio.charset.StandardCharsets.UTF_8, null);
+    }
+
+    static FeignException forbidden() {
+        return new FeignException.Forbidden("Forbidden", feignRequest(), new byte[0], Map.of());
+    }
+
+    static FeignException notFound() {
+        return new FeignException.NotFound("Not Found", feignRequest(), new byte[0], Map.of());
+    }
+
+    static FeignException roadmapDown() {
+        return new RetryableException(-1, "Connection refused", Request.HttpMethod.GET, 1000L, feignRequest());
+    }
 
     static RequestPostProcessor user(String sub) {
         return jwt().jwt(j -> j.subject(sub).claim("preferred_username", sub))
@@ -220,6 +247,98 @@ class LegalApiTest {
         String body = json.writeValueAsString(Map.of("projectId", 45, "procedureId", procedure));
         mvc.perform(post("/api/trackings").with(user("suiveur")).contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void startingTrackingOnSomeoneElsesProjectIs404() throws Exception {
+        long procedure = procedureId("Démarche projet d'autrui", "SOCIETE");
+        doThrow(forbidden()).when(roadmap).requireProject(60L);
+        String body = json.writeValueAsString(Map.of("projectId", 60, "procedureId", procedure));
+
+        mvc.perform(post("/api/trackings").with(user("intrus")).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound())
+                .andExpect(header().string("Content-Type",
+                        org.hamcrest.Matchers.containsString("problem+json")));
+
+        // Aucun suivi n'a été créé pour ce projet.
+        assertThat(trackings.findByProjectIdOrderByIdAsc(60L)).isEmpty();
+        verify(roadmap, times(1)).requireProject(60L);
+    }
+
+    @Test
+    void startingTrackingOnUnknownProjectIs404() throws Exception {
+        long procedure = procedureId("Démarche projet inconnu", "SOCIETE");
+        doThrow(notFound()).when(roadmap).requireProject(59L);
+        String body = json.writeValueAsString(Map.of("projectId", 59, "procedureId", procedure));
+
+        mvc.perform(post("/api/trackings").with(user("suiveur")).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void startingTrackingWhenRoadmapIsDownIs503() throws Exception {
+        long procedure = procedureId("Démarche roadmap en panne", "SOCIETE");
+        doThrow(roadmapDown()).when(roadmap).requireProject(58L);
+        String body = json.writeValueAsString(Map.of("projectId", 58, "procedureId", procedure));
+
+        mvc.perform(post("/api/trackings").with(user("suiveur")).contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(header().string("Content-Type",
+                        org.hamcrest.Matchers.containsString("problem+json")));
+    }
+
+    @Test
+    void listTrackingsReturnsOnlyTheProjectTrackings() throws Exception {
+        long procedureA = procedureId("Démarche liste A", "SOCIETE");
+        long procedureB = procedureId("Démarche liste B", "SOCIETE");
+        long first = startTracking(61, procedureA, "suiveur");
+        long second = startTracking(61, procedureB, "suiveur");
+        startTracking(62, procedureA, "suiveur");
+
+        mvc.perform(get("/api/trackings?projectId=61").with(user("suiveur")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].id").value(first))
+                .andExpect(jsonPath("$[0].projectId").value(61))
+                .andExpect(jsonPath("$[0].status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$[1].id").value(second));
+
+        verify(roadmap, times(3)).requireProject(61L);
+    }
+
+    @Test
+    void listTrackingsRequiresProjectAccess() throws Exception {
+        doThrow(forbidden()).when(roadmap).requireProject(63L);
+
+        mvc.perform(get("/api/trackings?projectId=63").with(user("intrus")))
+                .andExpect(status().isNotFound());
+
+        doThrow(roadmapDown()).when(roadmap).requireProject(64L);
+        mvc.perform(get("/api/trackings?projectId=64").with(user("intrus")))
+                .andExpect(status().isServiceUnavailable());
+    }
+
+    @Test
+    void listTrackingsWithoutProjectIdIs400() throws Exception {
+        mvc.perform(get("/api/trackings").with(user("suiveur"))).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void projectDeletedErasesTheProjectTrackingsIdempotently() throws Exception {
+        long procedure = procedureId("Démarche supprimée avec le projet", "SOCIETE");
+        startTracking(65, procedure, "suiveur");
+        startTracking(65, procedureId("Seconde démarche supprimée", "SOCIETE"), "suiveur");
+        startTracking(66, procedure, "suiveur");
+
+        assertThat(service.deleteProjectData(65L)).isEqualTo(2);
+        assertThat(service.deleteProjectData(65L)).isZero();
+
+        mvc.perform(get("/api/trackings?projectId=65").with(user("suiveur")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+        mvc.perform(get("/api/trackings?projectId=66").with(user("suiveur")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test
