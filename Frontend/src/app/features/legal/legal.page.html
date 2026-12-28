@@ -1,0 +1,338 @@
+@if (loading()) {
+  <app-loading-state label="Chargement des démarches juridiques…" />
+} @else if (loadError()) {
+  <app-error-state [message]="loadError()" (retry)="load()" />
+} @else {
+  <div class="legal-layout">
+    <section class="legal-progress" aria-labelledby="legal-progress-title">
+      <div>
+        <h2 id="legal-progress-title">Suivi des démarches</h2>
+        <p>
+          {{ completedCount() }} démarche{{ completedCount() > 1 ? 's' : '' }} terminée{{
+            completedCount() > 1 ? 's' : ''
+          }}
+          sur {{ trackedCount() }} suivie{{ trackedCount() > 1 ? 's' : '' }} ·
+          {{ procedures().length }} démarche{{ procedures().length > 1 ? 's' : '' }} au catalogue
+        </p>
+      </div>
+      <button hlmBtn variant="outline" size="sm" type="button" (click)="load()">
+        <app-icon name="refresh" [size]="15" />Actualiser
+      </button>
+    </section>
+
+    @if (admin()) {
+      <section class="legal-admin" aria-labelledby="legal-admin-title">
+        <div class="section-header">
+          <div>
+            <h2 id="legal-admin-title">Administration du catalogue</h2>
+            <p>Ajoutez une démarche au catalogue légal (réservé au rôle ADMIN).</p>
+          </div>
+          <button
+            hlmBtn
+            variant="outline"
+            size="sm"
+            type="button"
+            [attr.aria-expanded]="showAdminForm()"
+            (click)="toggleAdminForm()"
+          >
+            <app-icon [name]="showAdminForm() ? 'close' : 'plus'" [size]="15" />{{
+              showAdminForm() ? 'Fermer' : 'Ajouter une démarche'
+            }}
+          </button>
+        </div>
+
+        @if (showAdminForm()) {
+          <form
+            class="legal-admin-form"
+            [formGroup]="adminForm"
+            (ngSubmit)="submitProcedure()"
+            [attr.aria-busy]="creating()"
+            novalidate
+          >
+            <fieldset class="legal-admin-fields" [disabled]="creating()">
+              <legend class="sr-only">Nouvelle démarche du catalogue</legend>
+              @if (createError()) {
+                <p class="inline-notice error" role="alert">
+                  <app-icon name="warning" [size]="16" />{{ createError() }}
+                </p>
+              }
+              <div class="form-grid">
+                <div class="field">
+                  <label hlmLabel for="procedure-title"
+                    >Intitulé <span aria-hidden="true">*</span></label
+                  ><input
+                    hlmInput
+                    id="procedure-title"
+                    formControlName="title"
+                    maxlength="150"
+                    placeholder="Ex. Dépôt des statuts au RNE"
+                    required
+                    [attr.aria-invalid]="invalid('title')"
+                    [attr.aria-describedby]="invalid('title') ? 'procedure-title-error' : null"
+                  />
+                  @if (invalid('title')) {
+                    <p class="field-error" id="procedure-title-error">
+                      Donnez un intitulé à la démarche.
+                    </p>
+                  }
+                </div>
+                <div class="field">
+                  <label hlmLabel for="procedure-authority"
+                    >Organisme <span aria-hidden="true">*</span></label
+                  ><input
+                    hlmInput
+                    id="procedure-authority"
+                    formControlName="authority"
+                    maxlength="150"
+                    placeholder="Ex. RNE, DGI, CNSS"
+                    required
+                    [attr.aria-invalid]="invalid('authority')"
+                    [attr.aria-describedby]="
+                      invalid('authority') ? 'procedure-authority-error' : null
+                    "
+                  />
+                  @if (invalid('authority')) {
+                    <p class="field-error" id="procedure-authority-error">
+                      Indiquez l’organisme concerné.
+                    </p>
+                  }
+                </div>
+                <div class="field">
+                  <label hlmLabel for="procedure-type"
+                    >Type de projet <span aria-hidden="true">*</span></label
+                  ><select id="procedure-type" class="native-select" formControlName="projectType">
+                    @for (type of projectTypes; track type.value) {
+                      <option [value]="type.value">{{ type.label }}</option>
+                    }
+                  </select>
+                </div>
+                <div class="field">
+                  <label hlmLabel for="procedure-days"
+                    >Délai estimé (jours)
+                    <span class="muted optional-mark">(facultatif)</span></label
+                  ><input
+                    hlmInput
+                    id="procedure-days"
+                    type="number"
+                    min="1"
+                    step="1"
+                    formControlName="estimatedDays"
+                    [attr.aria-invalid]="invalid('estimatedDays')"
+                    [attr.aria-describedby]="
+                      invalid('estimatedDays') ? 'procedure-days-error' : null
+                    "
+                  />
+                  @if (invalid('estimatedDays')) {
+                    <p class="field-error" id="procedure-days-error">
+                      Indiquez un nombre de jours entier et positif.
+                    </p>
+                  }
+                </div>
+              </div>
+              <div class="field">
+                <label hlmLabel for="procedure-description"
+                  >Description <span class="muted optional-mark">(facultatif)</span></label
+                ><textarea
+                  hlmInput
+                  id="procedure-description"
+                  class="textarea"
+                  rows="2"
+                  maxlength="2000"
+                  formControlName="description"
+                ></textarea>
+              </div>
+              <div class="field">
+                <label hlmLabel for="procedure-documents"
+                  >Documents requis <span class="muted optional-mark">(facultatif)</span></label
+                ><textarea
+                  hlmInput
+                  id="procedure-documents"
+                  class="textarea"
+                  rows="3"
+                  formControlName="documents"
+                  placeholder="Extrait du registre de commerce | facultatif"
+                  aria-describedby="procedure-documents-help"
+                ></textarea>
+                <p class="field-help" id="procedure-documents-help">
+                  Un document par ligne. Sans mention, le document est obligatoire ; ajoutez « |
+                  facultatif » pour un document facultatif.
+                </p>
+              </div>
+              <div class="form-footer">
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [disabled]="creating()"
+                  (click)="toggleAdminForm()"
+                >
+                  Annuler</button
+                ><button hlmBtn type="submit" [disabled]="creating()">
+                  {{ creating() ? 'Enregistrement…' : 'Ajouter au catalogue' }}
+                </button>
+              </div>
+            </fieldset>
+          </form>
+        }
+      </section>
+    }
+
+    @if (!procedures().length) {
+      <app-empty-state
+        title="Aucune démarche au catalogue"
+        description="Le catalogue légal ne contient encore aucune démarche pour ce type de projet."
+        icon="building"
+      >
+        <button hlmBtn variant="outline" type="button" (click)="load()">
+          <app-icon name="refresh" [size]="16" />Actualiser
+        </button>
+      </app-empty-state>
+    } @else {
+      <div class="section-header legal-list-header">
+        <div>
+          <h2>Démarches pour ce projet</h2>
+          <p>
+            Suivez l’avancement de chaque démarche ; la feuille de route se met à jour quand une
+            démarche est terminée.
+          </p>
+        </div>
+      </div>
+      <ul class="legal-list">
+        @for (item of items(); track item.procedure.id) {
+          @let procedure = item.procedure;
+          @let tracking = item.tracking;
+          @let pid = procedure.id ?? -1;
+          <li class="legal-card" [class.done]="tracking?.status === 'COMPLETED'">
+            <div class="legal-card-body">
+              <div class="legal-card-head">
+                <h3>{{ procedure.title }}</h3>
+                @if (tracking?.status; as status) {
+                  <app-status-badge [label]="statusLabels[status]" [tone]="statusTones[status]" />
+                }
+              </div>
+              <p class="legal-meta">
+                <span>{{ procedure.authority }}</span>
+                @if (procedure.estimatedDays) {
+                  <span
+                    >· ≈ {{ procedure.estimatedDays }} jour{{
+                      procedure.estimatedDays > 1 ? 's' : ''
+                    }}</span
+                  >
+                }
+              </p>
+              @if (procedure.description) {
+                <p class="legal-description">{{ procedure.description }}</p>
+              }
+              @if (procedure.documents?.length) {
+                <div class="legal-documents">
+                  <h4>Documents requis</h4>
+                  <ul>
+                    @for (document of procedure.documents; track $index) {
+                      <li>
+                        <span>{{ document.name }}</span>
+                        <span class="legal-doc-tag" [class.optional]="!document.mandatory">{{
+                          document.mandatory ? 'Obligatoire' : 'Facultatif'
+                        }}</span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              } @else {
+                <p class="legal-meta">Aucun document requis renseigné.</p>
+              }
+              @if (itemErrors()[pid]; as message) {
+                <p class="inline-notice error legal-card-error" role="alert">
+                  <app-icon name="warning" [size]="16" /><span>{{ message }}</span>
+                  @if (retryable().has(pid)) {
+                    <button hlmBtn variant="outline" size="sm" type="button" (click)="retry()">
+                      Réessayer
+                    </button>
+                  }
+                </p>
+              }
+            </div>
+            <div class="legal-card-action">
+              @if (tracking && tracking.id !== undefined && tracking.id !== null) {
+                <label class="legal-status-label" for="tracking-status-{{ pid }}"
+                  >Statut du suivi</label
+                >
+                <select
+                  class="native-select legal-status-select"
+                  id="tracking-status-{{ pid }}"
+                  [disabled]="isUpdating(tracking) || completePending()"
+                  [attr.aria-busy]="isUpdating(tracking)"
+                  (change)="onStatusChange(item, $event)"
+                >
+                  @for (status of statuses; track status) {
+                    <option
+                      [value]="status"
+                      [selected]="status === (tracking.status ?? 'NOT_STARTED')"
+                    >
+                      {{ statusLabels[status] }}
+                    </option>
+                  }
+                </select>
+                @if (tracking.completedAt) {
+                  <p class="legal-tracking-date">
+                    Terminée le {{ tracking.completedAt | appDate }}
+                  </p>
+                } @else {
+                  <p class="legal-tracking-hint">Suivi ouvert pour ce projet.</p>
+                }
+              } @else {
+                <button
+                  hlmBtn
+                  type="button"
+                  [disabled]="starting().has(pid) || completePending()"
+                  (click)="startTracking(procedure)"
+                >
+                  {{ starting().has(pid) ? 'Démarrage…' : 'Commencer le suivi' }}
+                </button>
+                <p class="legal-tracking-hint">Le suivi démarre au statut « En cours ».</p>
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    }
+
+    <dialog
+      #completeDialog
+      class="confirm-dialog"
+      aria-labelledby="complete-title"
+      aria-describedby="complete-description"
+      (cancel)="completePending() && $event.preventDefault()"
+      (close)="completing.set(null)"
+    >
+      @if (completing(); as pending) {
+        <h2 id="complete-title">Terminer « {{ pending.title }} » ?</h2>
+        <p id="complete-description">
+          Cette démarche est terminée ? La feuille de route sera mise à jour.
+        </p>
+        @if (completeError()) {
+          <p class="inline-notice error" role="alert">
+            <app-icon name="warning" [size]="16" />{{ completeError() }}
+          </p>
+        }
+        <div class="confirm-actions">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="completePending()"
+            (click)="closeCompleteDialog()"
+          >
+            Annuler</button
+          ><button
+            hlmBtn
+            type="button"
+            [disabled]="completePending()"
+            (click)="confirmCompletion()"
+          >
+            {{ completePending() ? 'Enregistrement…' : 'Marquer comme terminée' }}
+          </button>
+        </div>
+      }
+    </dialog>
+  </div>
+}
