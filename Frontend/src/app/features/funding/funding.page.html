@@ -1,0 +1,176 @@
+@if (loading()) {
+  <app-loading-state label="Chargement des financements…" />
+} @else if (error()) {
+  <app-error-state [message]="error()" (retry)="load()" />
+} @else {
+  <section class="funding-section" aria-labelledby="programs-title">
+    <h2 id="programs-title">Programmes pour ce projet</h2>
+    <p>
+      Les programmes correspondent au type de projet. Vérifiez les conditions auprès de chaque
+      organisme.
+    </p>
+    @if (selected(); as program) {
+      <form class="funding-panel" [formGroup]="form" (ngSubmit)="create()">
+        <h3>Candidater à {{ program.name }}</h3>
+        <label for="requested">Montant demandé (TND)</label>
+        <input
+          id="requested"
+          class="native-input"
+          type="number"
+          step="0.001"
+          min="0.001"
+          [attr.min]="program.minAmount || 0.001"
+          [attr.max]="program.maxAmount ?? null"
+          formControlName="amount"
+          [attr.aria-invalid]="!!fieldError()"
+          aria-describedby="amount-help"
+        />
+        <small id="amount-help"
+          >Minimum {{ program.minAmount | money }} · Maximum {{ program.maxAmount | money }}</small
+        >
+        @if (fieldError()) {
+          <p role="alert" class="inline-notice error">{{ fieldError() }}</p>
+        }
+        <label for="notes">Notes facultatives</label>
+        <textarea
+          id="notes"
+          class="native-input"
+          rows="3"
+          maxlength="1000"
+          formControlName="notes"
+        ></textarea>
+        @if (actionError()) {
+          <p role="alert" class="inline-notice error">{{ actionError() }}</p>
+        }
+        <div class="funding-actions">
+          <button hlmBtn type="submit" [disabled]="busy()">
+            {{ busy() ? 'Création…' : 'Créer le brouillon' }}
+          </button>
+          <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="cancel()">
+            Annuler
+          </button>
+        </div>
+      </form>
+    }
+    @if (!programs().length) {
+      <app-empty-state
+        title="Aucun programme compatible"
+        description="Aucun programme actif ne correspond actuellement à ce type de projet."
+      />
+    } @else {
+      <div class="funding-grid">
+        @for (entry of programs(); track entry.program?.id) {
+          @if (entry.program; as program) {
+            <article class="funding-panel">
+              <small>{{ program.organization }} · {{ program.kind }}</small>
+              <h3>{{ program.name }}</h3>
+              <p>{{ program.description }}</p>
+              <p>{{ entry.reason }}</p>
+              <p>{{ program.minAmount | money }} – {{ program.maxAmount | money }}</p>
+              @if (program.toVerify) {
+                <small>Conditions à confirmer auprès de l’organisme.</small>
+              }
+              <div class="funding-actions">
+                @if (safeUrl(program.infoUrl); as url) {
+                  <a [href]="url" target="_blank" rel="noopener noreferrer">Site officiel ↗</a>
+                }
+                <button
+                  hlmBtn
+                  variant="outline"
+                  type="button"
+                  [disabled]="entry.alreadyApplied || busy()"
+                  (click)="select(program)"
+                >
+                  {{ entry.alreadyApplied ? 'Candidature en cours' : 'Candidater' }}
+                </button>
+              </div>
+            </article>
+          }
+        }
+      </div>
+    }
+  </section>
+  <section class="funding-section" aria-labelledby="applications-title">
+    <h2 id="applications-title">Mes candidatures</h2>
+    <label for="status-filter">Filtrer par statut</label>
+    <select id="status-filter" class="native-select" (change)="setFilter($event)">
+      <option value="">Tous les statuts</option>
+      @for (status of statuses; track status) {
+        <option [value]="status">{{ labels[status] }}</option>
+      }
+    </select>
+    @if (actionError() && !selected() && !change()) {
+      <p role="alert" class="inline-notice error">{{ actionError() }}</p>
+    }
+    @if (change(); as pending) {
+      <form class="funding-panel" [formGroup]="decision" (ngSubmit)="apply()">
+        <h3>{{ actions[pending.status] }} · {{ pending.application.programName }}</h3>
+        @if (pending.status === 'WITHDRAWN') {
+          <p>Confirmer le retrait de cette candidature ?</p>
+        }
+        @if (pending.status === 'ACCEPTED') {
+          <label for="granted">Montant obtenu (TND)</label>
+          <input
+            id="granted"
+            class="native-input"
+            type="number"
+            min="0.001"
+            step="0.001"
+            formControlName="amount"
+            [attr.max]="pending.application.requestedAmount"
+          />
+        }
+        @if (fieldError()) {
+          <p role="alert" class="inline-notice error">{{ fieldError() }}</p>
+        }
+        @if (actionError()) {
+          <p role="alert" class="inline-notice error">{{ actionError() }}</p>
+        }
+        <div class="funding-actions">
+          <button hlmBtn type="submit" [disabled]="busy()">Confirmer</button>
+          <button hlmBtn variant="outline" type="button" [disabled]="busy()" (click)="cancel()">
+            Annuler
+          </button>
+        </div>
+      </form>
+    }
+    @if (!filtered().length) {
+      <app-empty-state
+        title="Aucune candidature"
+        description="Les candidatures de ce projet apparaîtront ici."
+      />
+    } @else {
+      <div class="funding-grid">
+        @for (application of filtered(); track application.id) {
+          @if (application.status; as status) {
+            <article class="funding-panel">
+              <h3>{{ application.programName }}</h3>
+              <app-status-badge [label]="labels[status]" [tone]="tone(status)" />
+              <p>Demandé · {{ application.requestedAmount | money }}</p>
+              @if (application.grantedAmount; as granted) {
+                <p>Obtenu · {{ granted | money }}</p>
+              }
+              <p>Créée le {{ application.createdAt | appDate }}</p>
+              @if (application.notes) {
+                <p>{{ application.notes }}</p>
+              }
+              <div class="funding-actions">
+                @for (target of next[status]; track target) {
+                  <button
+                    hlmBtn
+                    variant="outline"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="ask(application, target)"
+                  >
+                    {{ actions[target] }}
+                  </button>
+                }
+              </div>
+            </article>
+          }
+        }
+      </div>
+    }
+  </section>
+}

@@ -52,3 +52,26 @@ Le service propose :
 
 ## État
 Conception (contrat d'API et plan). Le code Spring Boot sera ajouté dans ce dossier (`pom.xml`, `src/`, `Dockerfile`) à partir de `Backend/service-template`.
+
+## Catalogue initial
+
+Au premier démarrage, une base vide reçoit six fiches indicatives. Les types de projet
+servent de filtre initial. Les conditions, montants et appels ouverts sont à confirmer
+auprès des organismes. ANAVA investit dans des fonds et oriente vers leurs modalités.
+
+Sources officielles consultées pour les descriptions :
+
+- [BTS Bank — Crédit professionnel](https://www.bts.com.tn/solutions/produit/credit-professionnel-Mg)
+- [BFPME — Prêt création](https://www.bfpme.com.tn/fr/produits/creation)
+- [Enda Tamweel](https://www.endatamweel.tn/)
+- [Startup Tunisia — AIR](https://startup.gov.tn/fr/startup_ecosystem/flywheel/air)
+- [Startup Tunisia — AIR²](https://startup.gov.tn/startup_ecosystem/flywheel/air2)
+- [Smart Capital — ANAVA](https://smartcapital.tn/?page_id=326)
+
+## Vérification locale
+
+Depuis la racine du dépôt, lancer `docker compose --profile apps --profile funding up -d --build --wait --wait-timeout 300`.
+Le catalogue est accessible via la Gateway sur le port 8888. Pour l'interface, lancer
+`npm ci` puis `npm start` dans `Frontend` et ouvrir l'onglet Financement d'un projet.
+Les décisions sont enregistrées dans funding_db. FundingGranted est publié après validation
+de la transaction. En cas de panne RabbitMQ, l'échec de publication est journalisé.
