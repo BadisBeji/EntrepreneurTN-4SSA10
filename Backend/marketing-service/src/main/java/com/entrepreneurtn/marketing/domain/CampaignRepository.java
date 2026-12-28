@@ -15,4 +15,6 @@ public interface CampaignRepository extends JpaRepository<Campaign, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Campaign> findForUpdateById(Long id);
+
+    void deleteByProjectId(Long projectId);
 }

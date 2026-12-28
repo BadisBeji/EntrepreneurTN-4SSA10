@@ -46,7 +46,8 @@ public class MarketingService {
 
     public Competitor createCompetitor(CompetitorRequest request) {
         requireProject(request.projectId());
-        return competitors.save(new Competitor(request.projectId(), request.name(), request.website(), request.notes()));
+        return competitors.save(new Competitor(request.projectId(), request.name().trim(),
+                trimToNull(request.website()), trimToNull(request.notes())));
     }
 
     public List<Competitor> listCompetitors(Long projectId) {
@@ -56,13 +57,13 @@ public class MarketingService {
 
     public WatchEntry createWatchEntry(Long competitorId, WatchEntryRequest request) {
         requireCompetitorAccess(competitorId);
-        return watchEntries.save(new WatchEntry(competitorId, request.title(), request.sourceUrl(),
-                request.summary(), request.observedAt()));
+        return watchEntries.save(new WatchEntry(competitorId, request.title().trim(),
+                trimToNull(request.sourceUrl()), trimToNull(request.summary()), request.observedAt()));
     }
 
     public List<WatchEntry> listWatchEntries(Long competitorId) {
         requireCompetitorAccess(competitorId);
-        return watchEntries.findByCompetitorIdOrderById(competitorId);
+        return watchEntries.findByCompetitorIdNewestFirst(competitorId);
     }
 
     public Campaign createCampaign(CampaignRequest request) {
@@ -70,7 +71,7 @@ public class MarketingService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fin de campagne précède son début.");
         }
         requireProject(request.projectId());
-        return campaigns.save(new Campaign(request.projectId(), request.channel(), request.objective(),
+        return campaigns.save(new Campaign(request.projectId(), request.channel(), request.objective().trim(),
                 request.budget(), request.startDate(), request.endDate()));
     }
 
@@ -105,6 +106,23 @@ public class MarketingService {
                     campaign.getId(), Instant.now()));
         }
         return campaign;
+    }
+
+    @Transactional
+    public void deleteProjectData(Long projectId) {
+        List<Long> competitorIds = competitors.findByProjectIdOrderById(projectId).stream()
+                .map(Competitor::getId)
+                .toList();
+        if (!competitorIds.isEmpty()) {
+            watchEntries.deleteByCompetitorIdIn(competitorIds);
+        }
+        competitors.deleteByProjectId(projectId);
+        campaigns.deleteByProjectId(projectId);
+        pendingLaunches.deleteByProjectId(projectId);
+    }
+
+    private static String trimToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private void requireCompetitorAccess(Long id) {

@@ -6,6 +6,7 @@ import com.entrepreneurtn.marketing.domain.WatchEntry;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -15,11 +16,15 @@ import java.time.LocalDate;
 
 public final class Dtos {
 
+    private static final String OPTIONAL_HTTP_URL = "^\\s*$|^\\s*https?://\\S+\\s*$";
+
     private Dtos() {
     }
 
     public record CompetitorRequest(@NotNull @Positive Long projectId, @NotBlank @Size(max = 255) String name,
-                                    @Size(max = 2048) String website, @Size(max = 16000) String notes) {
+                                    @Size(max = 2048) @Pattern(regexp = OPTIONAL_HTTP_URL,
+                                            message = "L'URL du site doit commencer par http:// ou https://") String website,
+                                    @Size(max = 16000) String notes) {
     }
 
     public record CompetitorResponse(Long id, Long projectId, String name, String website, String notes) {
@@ -29,7 +34,9 @@ public final class Dtos {
         }
     }
 
-    public record WatchEntryRequest(@NotBlank @Size(max = 255) String title, @Size(max = 2048) String sourceUrl,
+    public record WatchEntryRequest(@NotBlank @Size(max = 255) String title,
+                                    @Size(max = 2048) @Pattern(regexp = OPTIONAL_HTTP_URL,
+                                            message = "L'URL source doit commencer par http:// ou https://") String sourceUrl,
                                     @Size(max = 16000) String summary, LocalDate observedAt) {
     }
 

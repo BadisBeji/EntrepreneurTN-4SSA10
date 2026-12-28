@@ -1,0 +1,518 @@
+<app-page-header
+  title="Marketing"
+  description="Suivez vos concurrents, centralisez votre veille et pilotez vos campagnes."
+  [headingLevel]="2"
+>
+  @if (activeTab() === 'competitors') {
+    <button hlmBtn type="button" size="sm" (click)="toggleCompetitorForm()">
+      <app-icon [name]="showCompetitorForm() ? 'close' : 'plus'" [size]="16" />
+      {{ showCompetitorForm() ? 'Fermer' : 'Ajouter un concurrent' }}
+    </button>
+  } @else {
+    <button hlmBtn type="button" size="sm" (click)="toggleCampaignForm()">
+      <app-icon [name]="showCampaignForm() ? 'close' : 'plus'" [size]="16" />
+      {{ showCampaignForm() ? 'Fermer' : 'Nouvelle campagne' }}
+    </button>
+  }
+</app-page-header>
+
+<div class="marketing-subtabs" role="tablist" aria-label="Sections marketing">
+  <button
+    type="button"
+    role="tab"
+    class="subtab-btn"
+    [class.active]="activeTab() === 'competitors'"
+    [attr.aria-selected]="activeTab() === 'competitors'"
+    (click)="setTab('competitors')"
+  >
+    Concurrents & veille
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="subtab-btn"
+    [class.active]="activeTab() === 'campaigns'"
+    [attr.aria-selected]="activeTab() === 'campaigns'"
+    (click)="setTab('campaigns')"
+  >
+    Campagnes
+  </button>
+</div>
+
+@if (activeTab() === 'competitors') {
+  @if (showCompetitorForm()) {
+    <form
+      class="form-panel marketing-form"
+      [formGroup]="competitorForm"
+      (ngSubmit)="submitCompetitor()"
+      [attr.aria-busy]="competitorSubmitting()"
+      novalidate
+    >
+      <h3>Nouveau concurrent</h3>
+      @if (competitorFormError()) {
+        <p class="inline-notice error" role="alert">
+          <app-icon name="warning" [size]="16" />{{ competitorFormError() }}
+        </p>
+      }
+      <div class="form-stack">
+        <div class="form-grid">
+          <div class="field">
+            <label hlmLabel for="competitor-name">Nom <span aria-hidden="true">*</span></label>
+            <input
+              hlmInput
+              id="competitor-name"
+              formControlName="name"
+              maxlength="255"
+              placeholder="Ex. Artisanat Plus"
+              [attr.aria-invalid]="
+                competitorForm.controls.name.invalid && competitorForm.controls.name.touched
+              "
+            />
+            @if (competitorForm.controls.name.invalid && competitorForm.controls.name.touched) {
+              <p class="field-error">Le nom du concurrent est obligatoire.</p>
+            }
+          </div>
+          <div class="field">
+            <label hlmLabel for="competitor-website">Site web</label>
+            <input
+              hlmInput
+              id="competitor-website"
+              type="url"
+              formControlName="website"
+              maxlength="2048"
+              placeholder="https://exemple.tn"
+              [attr.aria-invalid]="
+                competitorForm.controls.website.invalid && competitorForm.controls.website.touched
+              "
+            />
+            @if (
+              competitorForm.controls.website.invalid && competitorForm.controls.website.touched
+            ) {
+              <p class="field-error">L’URL doit commencer par http:// ou https://.</p>
+            }
+          </div>
+        </div>
+        <div class="field">
+          <label hlmLabel for="competitor-notes">Notes</label>
+          <textarea
+            hlmInput
+            id="competitor-notes"
+            formControlName="notes"
+            rows="3"
+            maxlength="16000"
+            placeholder="Positionnement, forces, faiblesses…"
+          ></textarea>
+        </div>
+        <div class="marketing-form-actions">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="competitorSubmitting()"
+            (click)="toggleCompetitorForm()"
+          >
+            Annuler
+          </button>
+          <button hlmBtn type="submit" [disabled]="competitorSubmitting()">
+            {{ competitorSubmitting() ? 'Enregistrement…' : 'Enregistrer le concurrent' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+
+  @if (competitorsLoading()) {
+    <app-loading-state label="Chargement des concurrents…" />
+  } @else if (competitorsError()) {
+    <app-error-state [message]="competitorsError()" (retry)="loadCompetitors()" />
+  } @else if (competitors().length === 0) {
+    <app-empty-state
+      title="Aucun concurrent enregistré"
+      description="Ajoutez vos principaux concurrents pour suivre leurs actions et centraliser votre veille."
+      icon="search"
+    >
+      <button hlmBtn type="button" (click)="showCompetitorForm.set(true)">
+        <app-icon name="plus" [size]="16" />Ajouter un concurrent
+      </button>
+    </app-empty-state>
+  } @else {
+    <div class="marketing-split">
+      <div class="competitor-list" role="list" aria-label="Liste des concurrents">
+        @for (comp of competitors(); track comp.id) {
+          <button
+            type="button"
+            role="listitem"
+            class="competitor-card"
+            [class.selected]="selectedCompetitorId() === comp.id"
+            (click)="comp.id !== undefined && selectCompetitor(comp.id)"
+          >
+            <div class="competitor-card-head">
+              <strong>{{ comp.name }}</strong>
+              <app-icon name="arrow" [size]="14" />
+            </div>
+            @if (comp.website) {
+              <span class="competitor-url">{{ comp.website }}</span>
+            }
+            @if (comp.notes) {
+              <p class="competitor-notes">{{ comp.notes }}</p>
+            }
+          </button>
+        }
+      </div>
+
+      <section class="watch-panel" aria-label="Fil de veille">
+        @if (selectedCompetitor(); as comp) {
+          <div class="watch-header">
+            <div>
+              <h3>Veille : {{ comp.name }}</h3>
+              @if (comp.website) {
+                <a
+                  class="external-link"
+                  [href]="comp.website"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ comp.website }}
+                </a>
+              }
+            </div>
+          </div>
+
+          <form
+            class="watch-form"
+            [formGroup]="watchForm"
+            (ngSubmit)="submitWatchEntry()"
+            [attr.aria-busy]="watchSubmitting()"
+            novalidate
+          >
+            @if (watchFormError()) {
+              <p class="inline-notice error" role="alert">
+                <app-icon name="warning" [size]="16" />{{ watchFormError() }}
+              </p>
+            }
+            <div class="form-grid">
+              <div class="field">
+                <label hlmLabel for="watch-title"
+                  >Titre de l’observation <span aria-hidden="true">*</span></label
+                >
+                <input
+                  hlmInput
+                  id="watch-title"
+                  formControlName="title"
+                  maxlength="255"
+                  placeholder="Ex. Nouvelle offre promotionnelle"
+                  [attr.aria-invalid]="
+                    watchForm.controls.title.invalid && watchForm.controls.title.touched
+                  "
+                />
+                @if (watchForm.controls.title.invalid && watchForm.controls.title.touched) {
+                  <p class="field-error">Le titre est obligatoire.</p>
+                }
+              </div>
+              <div class="field">
+                <label hlmLabel for="watch-date">Date d’observation</label>
+                <input hlmInput id="watch-date" type="date" formControlName="observedAt" />
+              </div>
+            </div>
+            <div class="field">
+              <label hlmLabel for="watch-source">Lien source</label>
+              <input
+                hlmInput
+                id="watch-source"
+                type="url"
+                formControlName="sourceUrl"
+                maxlength="2048"
+                placeholder="https://…"
+                [attr.aria-invalid]="
+                  watchForm.controls.sourceUrl.invalid && watchForm.controls.sourceUrl.touched
+                "
+              />
+              @if (watchForm.controls.sourceUrl.invalid && watchForm.controls.sourceUrl.touched) {
+                <p class="field-error">L’URL doit commencer par http:// ou https://.</p>
+              }
+            </div>
+            <div class="field">
+              <label hlmLabel for="watch-summary">Résumé</label>
+              <textarea
+                hlmInput
+                id="watch-summary"
+                formControlName="summary"
+                rows="2"
+                maxlength="16000"
+                placeholder="Points clés à retenir…"
+              ></textarea>
+            </div>
+            <div class="marketing-form-actions">
+              <button hlmBtn size="sm" type="submit" [disabled]="watchSubmitting()">
+                <app-icon name="plus" [size]="15" />
+                {{ watchSubmitting() ? 'Ajout…' : 'Ajouter une observation' }}
+              </button>
+            </div>
+          </form>
+
+          @if (watchLoading()) {
+            <app-loading-state label="Chargement des observations…" />
+          } @else if (watchError()) {
+            <app-error-state
+              [message]="watchError()"
+              (retry)="comp.id !== undefined && loadWatchEntries(comp.id)"
+            />
+          } @else if (watchEntries().length === 0) {
+            <p class="watch-empty">Aucune observation pour ce concurrent pour le moment.</p>
+          } @else {
+            <ol class="watch-feed">
+              @for (entry of watchEntries(); track entry.id) {
+                <li class="watch-item">
+                  <div class="watch-item-head">
+                    <strong>{{ entry.title }}</strong>
+                    @if (entry.observedAt) {
+                      <span class="watch-date">{{ entry.observedAt | appDate }}</span>
+                    }
+                  </div>
+                  @if (entry.summary) {
+                    <p class="watch-summary">{{ entry.summary }}</p>
+                  }
+                  @if (entry.sourceUrl) {
+                    <a
+                      class="external-link"
+                      [href]="entry.sourceUrl"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Consulter la source
+                    </a>
+                  }
+                </li>
+              }
+            </ol>
+          }
+        }
+      </section>
+    </div>
+  }
+} @else {
+  @if (asyncNotice()) {
+    <p class="inline-notice success marketing-notice" role="status">
+      <app-icon name="success" [size]="16" />{{ asyncNotice() }}
+    </p>
+  }
+  @if (statusError()) {
+    <div class="inline-notice error marketing-notice" role="alert">
+      <app-icon name="warning" [size]="16" />
+      <span>{{ statusError() }}</span>
+      <button hlmBtn variant="outline" size="sm" type="button" (click)="loadCampaigns()">
+        Réessayer
+      </button>
+    </div>
+  }
+
+  @if (showCampaignForm()) {
+    <form
+      class="form-panel marketing-form"
+      [formGroup]="campaignForm"
+      (ngSubmit)="submitCampaign()"
+      [attr.aria-busy]="campaignSubmitting()"
+      novalidate
+    >
+      <h3>Nouvelle campagne</h3>
+      @if (campaignFormError()) {
+        <p class="inline-notice error" role="alert">
+          <app-icon name="warning" [size]="16" />{{ campaignFormError() }}
+        </p>
+      }
+      <div class="form-stack">
+        <div class="form-grid">
+          <div class="field">
+            <label hlmLabel for="campaign-channel">Canal <span aria-hidden="true">*</span></label>
+            <select hlmInput id="campaign-channel" formControlName="channel">
+              @for (option of channelOptions; track option.value) {
+                <option [value]="option.value">{{ option.label }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label hlmLabel for="campaign-budget">Budget (TND)</label>
+            <input
+              hlmInput
+              id="campaign-budget"
+              type="number"
+              min="0"
+              step="0.001"
+              formControlName="budget"
+              placeholder="0.000"
+              [attr.aria-invalid]="
+                campaignForm.controls.budget.invalid && campaignForm.controls.budget.touched
+              "
+            />
+            @if (campaignForm.controls.budget.invalid && campaignForm.controls.budget.touched) {
+              <p class="field-error">
+                Le budget doit être positif ou nul (3 décimales maximum).
+              </p>
+            }
+          </div>
+        </div>
+        <div class="field">
+          <label hlmLabel for="campaign-objective">Objectif <span aria-hidden="true">*</span></label>
+          <textarea
+            hlmInput
+            id="campaign-objective"
+            formControlName="objective"
+            rows="2"
+            maxlength="16000"
+            placeholder="Ex. Acquérir 200 premiers abonnés Instagram avant le lancement"
+            [attr.aria-invalid]="
+              campaignForm.controls.objective.invalid && campaignForm.controls.objective.touched
+            "
+          ></textarea>
+          @if (campaignForm.controls.objective.invalid && campaignForm.controls.objective.touched) {
+            <p class="field-error">L’objectif de la campagne est obligatoire.</p>
+          }
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label hlmLabel for="campaign-start">Date de début</label>
+            <input hlmInput id="campaign-start" type="date" formControlName="startDate" />
+          </div>
+          <div class="field">
+            <label hlmLabel for="campaign-end">Date de fin</label>
+            <input hlmInput id="campaign-end" type="date" formControlName="endDate" />
+          </div>
+        </div>
+        @if (campaignForm.hasError('dateRange')) {
+          <p class="field-error" role="alert">
+            La date de fin ne peut pas précéder la date de début.
+          </p>
+        }
+        <div class="marketing-form-actions">
+          <button
+            hlmBtn
+            variant="outline"
+            type="button"
+            [disabled]="campaignSubmitting()"
+            (click)="toggleCampaignForm()"
+          >
+            Annuler
+          </button>
+          <button hlmBtn type="submit" [disabled]="campaignSubmitting()">
+            {{ campaignSubmitting() ? 'Création…' : 'Créer la campagne' }}
+          </button>
+        </div>
+      </div>
+    </form>
+  }
+
+  <div class="filter-row" role="group" aria-label="Filtrer les campagnes par statut">
+    @for (filter of statusFilters; track filter.value) {
+      <button
+        type="button"
+        class="filter-pill"
+        [class.active]="campaignFilter() === filter.value"
+        (click)="setCampaignFilter(filter.value)"
+      >
+        {{ filter.label }}
+      </button>
+    }
+  </div>
+
+  @if (campaignsLoading()) {
+    <app-loading-state label="Chargement des campagnes…" />
+  } @else if (campaignsError()) {
+    <app-error-state [message]="campaignsError()" (retry)="loadCampaigns()" />
+  } @else if (campaigns().length === 0) {
+    <app-empty-state
+      title="Aucune campagne trouvée"
+      description="Créez une campagne marketing pour planifier vos actions et faire avancer votre feuille de route."
+      icon="compass"
+    >
+      <button hlmBtn type="button" (click)="showCampaignForm.set(true)">
+        <app-icon name="plus" [size]="16" />Nouvelle campagne
+      </button>
+    </app-empty-state>
+  } @else {
+    <div class="campaign-list">
+      @for (campaign of campaigns(); track campaign.id) {
+        <article class="campaign-card">
+          <div class="campaign-main">
+            <div class="campaign-badges">
+              <app-status-badge
+                [label]="statusLabel(campaign.status)"
+                [tone]="statusTone(campaign.status)"
+              />
+              <span class="channel-tag">{{ channelLabel(campaign.channel) }}</span>
+            </div>
+            <h3>{{ campaign.objective }}</h3>
+            <div class="campaign-meta">
+              @if (campaign.budget !== undefined && campaign.budget !== null) {
+                <span>Budget : {{ campaign.budget | money }}</span>
+              }
+              @if (campaign.startDate || campaign.endDate) {
+                <span>
+                  {{ campaign.startDate | appDate }} → {{ campaign.endDate | appDate }}
+                </span>
+              }
+            </div>
+          </div>
+          <div class="campaign-actions">
+            @if (nextStatus(campaign.status) === 'ACTIVE') {
+              <button
+                hlmBtn
+                size="sm"
+                type="button"
+                [disabled]="statusPendingId() === campaign.id"
+                (click)="askLaunch(campaign)"
+              >
+                Lancer la campagne
+              </button>
+            } @else if (nextStatus(campaign.status) === 'DONE') {
+              <button
+                hlmBtn
+                variant="outline"
+                size="sm"
+                type="button"
+                [disabled]="statusPendingId() === campaign.id"
+                (click)="finishCampaign(campaign)"
+              >
+                {{ statusPendingId() === campaign.id ? 'Mise à jour…' : 'Marquer terminée' }}
+              </button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+}
+
+<dialog
+  #launchDialog
+  class="confirm-dialog"
+  aria-labelledby="launch-title"
+  aria-describedby="launch-description"
+  (cancel)="statusPendingId() !== null && $event.preventDefault()"
+>
+  <h2 id="launch-title">Lancer cette campagne ?</h2>
+  <p id="launch-description">
+    @if (campaignToLaunch(); as c) {
+      « {{ c.objective }} » passera au statut <strong>Active</strong>. Un événement sera envoyé pour
+      mettre à jour votre feuille de route (un léger délai asynchrone est possible).
+    }
+  </p>
+  <div class="confirm-actions">
+    <button
+      hlmBtn
+      variant="outline"
+      type="button"
+      [disabled]="statusPendingId() !== null"
+      (click)="closeLaunchDialog()"
+    >
+      Annuler
+    </button>
+    <button
+      hlmBtn
+      type="button"
+      [disabled]="statusPendingId() !== null"
+      (click)="confirmLaunch()"
+    >
+      {{ statusPendingId() !== null ? 'Lancement…' : 'Confirmer le lancement' }}
+    </button>
+  </div>
+</dialog>

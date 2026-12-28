@@ -1,22 +1,21 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../../core/config/api-base-url';
 import type * as Types from './marketing.types';
 
 @Injectable({ providedIn: 'root' })
 export class MarketingApi {
+  private readonly http = inject(HttpClient);
   private readonly base = inject(API_BASE_URL);
 
   createCompetitor(body: Types.CompetitorRequest): Observable<Types.CompetitorResponse> {
-    return this.pending('POST', `/api/competitors`, body, undefined);
+    return this.http.post<Types.CompetitorResponse>(`${this.base}/api/competitors`, body);
   }
 
   listCompetitors(projectId: number): Observable<Array<Types.CompetitorResponse>> {
-    return this.pending(
-      'GET',
-      `/api/projects/${encodeURIComponent(projectId)}/competitors`,
-      undefined,
-      undefined,
+    return this.http.get<Array<Types.CompetitorResponse>>(
+      `${this.base}/api/projects/${encodeURIComponent(projectId)}/competitors`,
     );
   }
 
@@ -24,36 +23,30 @@ export class MarketingApi {
     competitorId: number,
     body: Types.WatchEntryRequest,
   ): Observable<Types.WatchEntryResponse> {
-    return this.pending(
-      'POST',
-      `/api/competitors/${encodeURIComponent(competitorId)}/watch-entries`,
+    return this.http.post<Types.WatchEntryResponse>(
+      `${this.base}/api/competitors/${encodeURIComponent(competitorId)}/watch-entries`,
       body,
-      undefined,
     );
   }
 
   listWatchEntries(competitorId: number): Observable<Array<Types.WatchEntryResponse>> {
-    return this.pending(
-      'GET',
-      `/api/competitors/${encodeURIComponent(competitorId)}/watch-entries`,
-      undefined,
-      undefined,
+    return this.http.get<Array<Types.WatchEntryResponse>>(
+      `${this.base}/api/competitors/${encodeURIComponent(competitorId)}/watch-entries`,
     );
   }
 
   createCampaign(body: Types.CampaignRequest): Observable<Types.CampaignResponse> {
-    return this.pending('POST', `/api/campaigns`, body, undefined);
+    return this.http.post<Types.CampaignResponse>(`${this.base}/api/campaigns`, body);
   }
 
   listCampaigns(
     projectId: number,
     query?: { status?: 'DRAFT' | 'ACTIVE' | 'DONE' },
   ): Observable<Array<Types.CampaignResponse>> {
-    return this.pending(
-      'GET',
-      `/api/projects/${encodeURIComponent(projectId)}/campaigns`,
-      undefined,
-      query,
+    const params = query?.status ? new HttpParams().set('status', query.status) : undefined;
+    return this.http.get<Array<Types.CampaignResponse>>(
+      `${this.base}/api/projects/${encodeURIComponent(projectId)}/campaigns`,
+      { params },
     );
   }
 
@@ -61,22 +54,9 @@ export class MarketingApi {
     campaignId: number,
     body: Types.CampaignStatusUpdate,
   ): Observable<Types.CampaignResponse> {
-    return this.pending(
-      'PATCH',
-      `/api/campaigns/${encodeURIComponent(campaignId)}/status`,
+    return this.http.patch<Types.CampaignResponse>(
+      `${this.base}/api/campaigns/${encodeURIComponent(campaignId)}/status`,
       body,
-      undefined,
     );
-  }
-
-  // TODO: implement the HTTP request here when this domain's screens are built.
-  private pending<T>(
-    method: string,
-    path: string,
-    _body?: unknown,
-    _query?: object,
-  ): Observable<T> {
-    const url = this.base + path;
-    return throwError(() => new Error('À implémenter : ' + method + ' ' + url));
   }
 }
