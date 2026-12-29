@@ -11,5 +11,5 @@ public interface RoadmapClient {
     ProjectDto project(@PathVariable("id") Long id);
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record ProjectDto(Long id, String name, String projectType, String sector) {}
+    record ProjectDto(Long id, String name, String projectType, String sector, String ownerId) {}
 }

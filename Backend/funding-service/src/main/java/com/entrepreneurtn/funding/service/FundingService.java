@@ -68,7 +68,10 @@ public class FundingService {
     public ApplicationResponse createApplication(ApplicationRequest r, String owner) {
         var program = programs.lockById(r.programId()).filter(p -> p.active)
                 .orElseThrow(() -> error(HttpStatus.NOT_FOUND, "Programme introuvable"));
-        var type = projectType(requireProject(r.projectId()));
+        var project = requireProject(r.projectId());
+        if (!owner.equals(project.ownerId()))
+            throw error(HttpStatus.NOT_FOUND, "Projet " + r.projectId() + " introuvable");
+        var type = projectType(project);
         if (!program.types().contains(type))
             throw error(HttpStatus.BAD_REQUEST, "Ce programme ne correspond pas au type de projet");
         var amount = r.requestedAmount();
@@ -109,7 +112,7 @@ public class FundingService {
         if (app.status == Status.SUBMITTED) app.submittedAt = now;
         if (app.status == Status.ACCEPTED || app.status == Status.REJECTED) app.decidedAt = now;
         if (app.status == Status.ACCEPTED)
-            events.publishEvent(new FundingGrantedEvent(app.projectId, app.id, app.program.id, app.grantedAmount, now));
+            events.publishEvent(new FundingGrantedEvent(app.projectId, app.id, app.program.getId(), app.grantedAmount, now));
         return applicationResponse(app);
     }
     @Transactional
@@ -145,7 +148,7 @@ public class FundingService {
                 p.types(), p.description, p.infoUrl, p.toVerify);
     }
     private ApplicationResponse applicationResponse(FundingApplication a) {
-        return new ApplicationResponse(a.id, a.projectId, a.program.id, a.program.name, a.requestedAmount,
+        return new ApplicationResponse(a.id, a.projectId, a.program.getId(), a.program.getName(), a.requestedAmount,
                 a.grantedAmount, a.status, a.notes, a.submittedAt, a.decidedAt, a.createdAt);
     }
     private ResponseStatusException error(HttpStatus status, String detail) {

@@ -4,6 +4,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { finalize, forkJoin } from 'rxjs';
 import { HlmButton } from '@ui/button';
+import { HlmInput } from '@ui/input';
+import { HlmLabel } from '@ui/label';
 import { errorMessage, toApiError } from '../../core/http/api-error';
 import { EmptyState } from '../../shared/empty-state';
 import { ErrorState } from '../../shared/error-state';
@@ -47,6 +49,8 @@ const ACTION: Record<Status, string> = {
   imports: [
     ReactiveFormsModule,
     HlmButton,
+    HlmInput,
+    HlmLabel,
     EmptyState,
     ErrorState,
     LoadingState,

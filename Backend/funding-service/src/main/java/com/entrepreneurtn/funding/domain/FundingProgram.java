@@ -34,6 +34,9 @@ public class FundingProgram {
     @Column(nullable = false)
     public boolean active = true;
 
+    public Long getId() { return id; }
+    public String getName() { return name; }
+
     public Set<ProjectType> types() {
         return Arrays.stream(projectTypes.split(",")).map(ProjectType::valueOf).collect(Collectors.toSet());
     }
