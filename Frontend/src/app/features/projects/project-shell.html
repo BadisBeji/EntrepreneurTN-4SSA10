@@ -46,15 +46,23 @@
       ariaCurrentWhenActive="page"
       ><app-icon name="route" [size]="16" />Feuille de route</a
     >
-    <button class="project-tab" type="button" disabled>
-      Juridique<span class="coming-soon">À venir</span>
-    </button>
+    <a
+      class="project-tab"
+      routerLink="juridique"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      >Juridique</a
+    >
     <button class="project-tab" type="button" disabled>
       Finance<span class="coming-soon">À venir</span>
     </button>
-    <button class="project-tab" type="button" disabled>
-      Marketing<span class="coming-soon">À venir</span>
-    </button>
+    <a
+      class="project-tab"
+      routerLink="marketing"
+      routerLinkActive="active"
+      ariaCurrentWhenActive="page"
+      ><app-icon name="compass" [size]="16" />Marketing</a
+    >
     <a
       class="project-tab"
       routerLink="fournisseurs"

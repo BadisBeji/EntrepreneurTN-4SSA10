@@ -50,7 +50,12 @@
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-client</artifactId>
         </dependency>
-        <!-- Evenements asynchrones (RabbitMQ) : legal-service publie ProcedureCompleted -->
+        <!-- Appel synchrone a roadmap-service (verification du proprietaire du projet) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-openfeign</artifactId>
+        </dependency>
+        <!-- Evenements asynchrones (RabbitMQ) : legal-service publie ProcedureCompleted et consomme ProjectDeleted -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-amqp</artifactId>

@@ -2071,3 +2071,216 @@ progress::-moz-progress-bar {
     transition: none;
   }
 }
+
+/* ===================================================================== Juridique : suivi des démarches */
+.legal-layout > * + * {
+  margin-top: 24px;
+}
+.legal-progress {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.legal-progress h2 {
+  font-size: 16px;
+}
+.legal-progress p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.legal-admin {
+  padding: 22px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.legal-admin .section-header {
+  margin-bottom: 0;
+}
+.legal-admin .section-header h2 {
+  font-size: 16px;
+}
+.legal-admin-form {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+.legal-admin-fields {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.legal-admin-form .inline-notice {
+  margin-bottom: 0;
+}
+.legal-admin-form .form-footer {
+  margin-top: 4px;
+  padding-top: 0;
+  border-top: 0;
+}
+.legal-list-header {
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+.legal-list-header h2 {
+  font-size: 17px;
+}
+.legal-list-header p {
+  font-size: 12px;
+  line-height: 1.6;
+}
+.legal-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legal-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 24px;
+  align-items: start;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--domain-legal);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.legal-card.done {
+  background: var(--domain-legal-soft);
+}
+.legal-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.legal-card-head h3 {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.legal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.legal-description {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.65;
+}
+.legal-documents {
+  margin-top: 16px;
+}
+.legal-documents h4 {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.legal-documents ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legal-documents li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  font-size: 12.5px;
+}
+.legal-doc-tag {
+  flex-shrink: 0;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.legal-doc-tag.optional {
+  background: var(--subtle);
+  color: var(--muted);
+}
+.legal-card-error {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 14px;
+}
+.legal-card-error span {
+  flex: 1 1 180px;
+}
+.legal-card-action {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--background);
+}
+.legal-card.done .legal-card-action {
+  background: var(--surface);
+}
+.legal-status-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.legal-status-select {
+  width: 100%;
+  font-size: 12px;
+}
+.legal-tracking-hint,
+.legal-tracking-date {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+@media (max-width: 800px) {
+  .legal-progress {
+    flex-direction: column;
+  }
+  .legal-card {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 18px;
+  }
+  .legal-admin {
+    padding: 18px;
+  }
+  .legal-admin .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

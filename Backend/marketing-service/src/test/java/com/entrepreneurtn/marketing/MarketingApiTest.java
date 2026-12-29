@@ -1,10 +1,15 @@
 package com.entrepreneurtn.marketing;
 
 import com.entrepreneurtn.marketing.client.RoadmapClient;
+import com.entrepreneurtn.marketing.domain.CampaignRepository;
+import com.entrepreneurtn.marketing.domain.CompetitorRepository;
 import com.entrepreneurtn.marketing.domain.PendingLaunchRepository;
+import com.entrepreneurtn.marketing.domain.WatchEntryRepository;
 import com.entrepreneurtn.marketing.messaging.EventPublisher;
+import com.entrepreneurtn.marketing.service.MarketingService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import feign.FeignException;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -32,9 +37,21 @@ class MarketingApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper mapper;
     @Autowired PendingLaunchRepository pendingLaunches;
+    @Autowired CompetitorRepository competitors;
+    @Autowired WatchEntryRepository watchEntries;
+    @Autowired CampaignRepository campaigns;
+    @Autowired MarketingService marketingService;
 
     @MockitoBean RoadmapClient roadmap;
     @MockitoBean EventPublisher publisher;
+
+    @BeforeEach
+    void cleanDatabase() {
+        watchEntries.deleteAll();
+        competitors.deleteAll();
+        pendingLaunches.deleteAll();
+        campaigns.deleteAll();
+    }
 
     @Test
     void createsAndListsCompetitorAndWatchEntry() throws Exception {
@@ -138,5 +155,142 @@ class MarketingApiTest {
                                  "startDate":"2026-12-10","endDate":"2026-12-09"}
                                 """))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void ordersWatchEntriesNewestFirstAndValidatesUrlSchemes() throws Exception {
+        String result = mvc.perform(post("/api/competitors").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":55,"name":"  Studio A  ","website":"  "}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Studio A"))
+                .andExpect(jsonPath("$.website").isEmpty())
+                .andReturn().getResponse().getContentAsString();
+        long compId = mapper.readTree(result).get("id").asLong();
+
+        mvc.perform(post("/api/competitors").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":55,"name":"Bad","website":"javascript:alert(1)"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        mvc.perform(post("/api/competitors/{id}/watch-entries", compId).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Bad URL","sourceUrl":"javascript:alert(1)"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+
+        mvc.perform(post("/api/competitors/{id}/watch-entries", compId).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Sans date"}
+                                """))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/competitors/{id}/watch-entries", compId).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Ancienne","observedAt":"2026-01-10"}
+                                """))
+                .andExpect(status().isCreated());
+        mvc.perform(post("/api/competitors/{id}/watch-entries", compId).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"title":"Récente","observedAt":"2026-12-01","sourceUrl":"https://example.tn/news"}
+                                """))
+                .andExpect(status().isCreated());
+
+        mvc.perform(get("/api/competitors/{id}/watch-entries", compId).with(jwt()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].title").value("Récente"))
+                .andExpect(jsonPath("$[1].title").value("Ancienne"))
+                .andExpect(jsonPath("$[2].title").value("Sans date"));
+    }
+
+    @Test
+    void enforcesDoneTerminalStateAndBudgetValidation() throws Exception {
+        mvc.perform(post("/api/campaigns").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":77,"channel":"SOCIAL","objective":"Test","budget":-5}
+                                """))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/campaigns").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":77,"channel":"SOCIAL","objective":"Test","budget":10.1234}
+                                """))
+                .andExpect(status().isBadRequest());
+
+        String result = mvc.perform(post("/api/campaigns").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":77,"channel":"EVENT","objective":"Salon","budget":100.500}
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        long id = mapper.readTree(result).get("id").asLong();
+
+        mvc.perform(patch("/api/campaigns/{id}/status", id).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"status":"ACTIVE"}
+                                """))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/campaigns/{id}/status", id).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"status":"DRAFT"}
+                                """))
+                .andExpect(status().isConflict());
+        mvc.perform(patch("/api/campaigns/{id}/status", id).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"status":"DONE"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("DONE"));
+        mvc.perform(patch("/api/campaigns/{id}/status", id).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"status":"ACTIVE"}
+                                """))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void deletesOnlyTargetProjectData() throws Exception {
+        String compA = mvc.perform(post("/api/competitors").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":201,"name":"Comp A"}
+                                """))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long compAId = mapper.readTree(compA).get("id").asLong();
+        mvc.perform(post("/api/competitors/{id}/watch-entries", compAId).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"title":"Watch A"}
+                                """))
+                .andExpect(status().isCreated());
+        String campA = mvc.perform(post("/api/campaigns").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":201,"channel":"EMAIL","objective":"Camp A"}
+                                """))
+                .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+        long campAId = mapper.readTree(campA).get("id").asLong();
+        mvc.perform(patch("/api/campaigns/{id}/status", campAId).with(jwt())
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"status":"ACTIVE"}
+                                """))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/competitors").with(jwt()).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"projectId":202,"name":"Comp B"}
+                                """))
+                .andExpect(status().isCreated());
+
+        marketingService.deleteProjectData(201L);
+
+        assertThat(competitors.findByProjectIdOrderById(201L)).isEmpty();
+        assertThat(watchEntries.findByCompetitorIdNewestFirst(compAId)).isEmpty();
+        assertThat(campaigns.findByProjectIdOrderById(201L)).isEmpty();
+        assertThat(pendingLaunches.findAll()).noneMatch(p -> p.getProjectId().equals(201L));
+        assertThat(competitors.findByProjectIdOrderById(202L)).hasSize(1);
     }
 }
