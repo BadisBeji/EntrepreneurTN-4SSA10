@@ -1,86 +1,60 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../../core/config/api-base-url';
 import type * as Types from './funding.types';
 
 @Injectable({ providedIn: 'root' })
 export class FundingApi {
   private readonly base = inject(API_BASE_URL);
-
+  private readonly http = inject(HttpClient);
   listPrograms(query?: {
     projectType?: 'INDIVIDUEL' | 'SOCIETE' | 'STARTUP';
-    kind?: 'GRANT' | 'LOAN' | 'MICROCREDIT' | 'EQUITY' | 'GUARANTEE';
-  }): Observable<Array<Types.ProgramResponse>> {
-    return this.pending('GET', `/api/funding-programs`, undefined, query);
+    kind?: Types.ProgramRequest['kind'];
+  }): Observable<Types.ProgramResponse[]> {
+    return this.request('GET', '/api/funding-programs', undefined, query);
   }
-
   createProgram(body: Types.ProgramRequest): Observable<Types.ProgramResponse> {
-    return this.pending('POST', `/api/funding-programs`, body, undefined);
+    return this.request('POST', '/api/funding-programs', body);
   }
-
-  getProgram(programId: number): Observable<Types.ProgramResponse> {
-    return this.pending(
-      'GET',
-      `/api/funding-programs/${encodeURIComponent(programId)}`,
-      undefined,
-      undefined,
-    );
+  getProgram(id: number): Observable<Types.ProgramResponse> {
+    return this.request('GET', '/api/funding-programs/' + encodeURIComponent(id));
   }
-
-  getEligibility(projectId: number): Observable<Array<Types.EligibilityResponse>> {
-    return this.pending(
-      'GET',
-      `/api/projects/${encodeURIComponent(projectId)}/funding-eligibility`,
-      undefined,
-      undefined,
-    );
+  getEligibility(id: number): Observable<Types.EligibilityResponse[]> {
+    return this.request('GET', '/api/projects/' + encodeURIComponent(id) + '/funding-eligibility');
   }
-
   createApplication(body: Types.ApplicationRequest): Observable<Types.ApplicationResponse> {
-    return this.pending('POST', `/api/funding-applications`, body, undefined);
+    return this.request('POST', '/api/funding-applications', body);
   }
-
-  getApplication(applicationId: number): Observable<Types.ApplicationResponse> {
-    return this.pending(
-      'GET',
-      `/api/funding-applications/${encodeURIComponent(applicationId)}`,
-      undefined,
-      undefined,
-    );
+  getApplication(id: number): Observable<Types.ApplicationResponse> {
+    return this.request('GET', '/api/funding-applications/' + encodeURIComponent(id));
   }
-
   listApplications(
-    projectId: number,
-    query?: { status?: 'DRAFT' | 'SUBMITTED' | 'ACCEPTED' | 'REJECTED' | 'WITHDRAWN' },
-  ): Observable<Array<Types.ApplicationResponse>> {
-    return this.pending(
+    id: number,
+    query?: { status?: Types.ApplicationStatusUpdate['status'] },
+  ): Observable<Types.ApplicationResponse[]> {
+    return this.request(
       'GET',
-      `/api/projects/${encodeURIComponent(projectId)}/funding-applications`,
+      '/api/projects/' + encodeURIComponent(id) + '/funding-applications',
       undefined,
       query,
     );
   }
-
   updateApplicationStatus(
-    applicationId: number,
+    id: number,
     body: Types.ApplicationStatusUpdate,
   ): Observable<Types.ApplicationResponse> {
-    return this.pending(
+    return this.request(
       'PATCH',
-      `/api/funding-applications/${encodeURIComponent(applicationId)}/status`,
+      '/api/funding-applications/' + encodeURIComponent(id) + '/status',
       body,
-      undefined,
     );
   }
-
-  // TODO: implement the HTTP request here when this domain's screens are built.
-  private pending<T>(
-    method: string,
-    path: string,
-    _body?: unknown,
-    _query?: object,
-  ): Observable<T> {
-    const url = this.base + path;
-    return throwError(() => new Error('À implémenter : ' + method + ' ' + url));
+  private request<T>(method: string, path: string, body?: unknown, query?: object): Observable<T> {
+    let params = new HttpParams();
+    for (const [key, value] of Object.entries(query ?? {})) {
+      if (value != null && value !== '') params = params.set(key, String(value));
+    }
+    return this.http.request<T>(method, this.base + path, { body, params });
   }
 }
